@@ -50,7 +50,7 @@ gem "jbuilder"
 # aprovisionado y sin usar; ClickHouse nunca debió ser el almacén de identidad
 # (es append-only, no tiene claves únicas, y por eso un INSERT inyectado podía
 # crear un admin).
-gem "devise", "~> 4.9"
+gem "devise", "~> 5.0"
 gem "bcrypt", "~> 3.1"
 
 # Límite de intentos en login, registro y recuperación. No había NADA: el
