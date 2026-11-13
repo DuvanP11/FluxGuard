@@ -26,7 +26,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Comment PR with deploy run link
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
