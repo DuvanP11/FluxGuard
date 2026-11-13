@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tarifa ajustada · Picap Monitoreo</title>
+<link rel="icon" href="/images/tarifas_chat_avatar.png">
+<style>
+  :root { --morado:#6B2C91; --texto:#222; --gris:#6B6B76; --fondo:#F5F1F9; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
+         font-family:Arial, Helvetica, sans-serif; background:var(--fondo); color:var(--texto); padding:16px; }
+  .card { background:#fff; border-radius:16px; box-shadow:0 8px 30px rgba(74,29,102,.12);
+          max-width:460px; width:100%; padding:32px 28px; text-align:center; }
+  img { width:72px; height:72px; }
+  h1 { font-size:20px; margin:16px 0 8px; color:#4A1D66; }
+  p { font-size:14px; line-height:1.5; color:var(--gris); margin:8px 0; }
+  code { font-size:12px; background:#F1EAF7; padding:2px 6px; border-radius:6px; color:#4A1D66; }
+  a.btn { display:inline-block; margin-top:16px; padding:10px 18px; border-radius:999px; background:var(--morado);
+          color:#fff; text-decoration:none; font-size:14px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <img src="/images/tarifas_chat_avatar.png" alt="">
+  <h1 id="titulo">Marcando la tarifa…</h1>
+  <p id="detalle">Un momento.</p>
+  <p id="ids"></p>
+  <a class="btn" id="volver" href="/" hidden>Ir al portal</a>
+</div>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var tarifa = q.get('t') || '', modalidad = q.get('m') || '';
+  var $ = function (id) { return document.getElementById(id); };
+  var pesos = function (v) { return '$ ' + Math.round(v || 0).toLocaleString('es-CO'); };
+  function mostrar(titulo, detalle) {
+    $('titulo').textContent = titulo; $('detalle').textContent = detalle; $('volver').hidden = false;
+  }
+  $('ids').innerHTML = 'Tarifa <code></code>';
+  $('ids').querySelector('code').textContent = tarifa + (modalidad ? ' · ' + modalidad : '');
+
+  if (!/^[0-9a-f]{24}$/.test(tarifa) || !modalidad) {
+    mostrar('Enlace incompleto', 'Abre el botón desde la tarjeta del espacio de Google Chat.');
+    return;
+  }
+  fetch('/api/auditoria/tarifas/ajustada', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+    body: JSON.stringify({ tarifa_id: tarifa, modalidad: modalidad })
+  }).then(function (r) {
+    if (r.status === 401) { mostrar('Inicia sesión en el portal', 'Entra al portal y vuelve a tocar el botón en Google Chat.'); return null; }
+    if (r.status === 403) { mostrar('Sin permiso', 'Tu rol no puede marcar tarifas. Pídeselo a un administrador.'); return null; }
+    return r.json();
+  }).then(function (d) {
+    if (!d) return;
+    if (!d.ok) { mostrar('No se pudo marcar', d.error || 'Intenta de nuevo en un minuto.'); return; }
+    if (d.estado === 'ok') {
+      mostrar('✅ Quedó bien', 'La tarifa ya está en ' + pesos(d.valor) + ', sobre el piso de ' + pesos(d.umbral) + '. Se publicó la confirmación en el espacio.');
+    } else if (d.estado === 'pendiente') {
+      mostrar('🔧 Marcada como ajustada', 'La base todavía muestra ' + pesos(d.valor) + ' (piso ' + pesos(d.umbral) + '). La réplica tarda unas horas: el ✅ sale solo en el espacio cuando se actualice.');
+    } else if (d.estado === 'no_encontrada') {
+      mostrar('Marcada', 'No encontré la tarifa entre las del reporte; quedó marcada igual en el portal.');
+    } else {
+      mostrar('Marcada', 'La marca quedó guardada en el portal.');
+    }
+  }).catch(function () { mostrar('No se pudo marcar', 'Revisa tu conexión e intenta de nuevo.'); });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+{
+ "_meta": { "nota": "Maestro de horarios vacío en esta copia: se regenera con `rake horarios:...` desde el Excel de Directorio CV (ver lib/tasks/horarios.rake)." },
+ "sedes": {}
+}

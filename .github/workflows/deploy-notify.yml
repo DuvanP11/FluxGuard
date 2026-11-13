@@ -1,0 +1,66 @@
+name: Notify PR on deploy (push to main)
+on:
+  push:
+    branches: [ main ]
+
+# Sin este bloque el GITHUB_TOKEN queda de SOLO LECTURA y el paso de comentar
+# revienta con "RequestError [HttpError]: Resource not accessible by
+# integration".
+#
+# ⚠️ El permiso que hace falta es `pull-requests: write`, NO `issues: write`.
+# Confunde porque createComment se llama por el endpoint de issues
+# (POST /repos/{owner}/{repo}/issues/{n}/comments), pero GitHub resuelve el
+# permiso por el RECURSO, y acá el recurso es un pull request. Con
+# `issues: write` el paso seguía dando "Resource not accessible by integration"
+# — comprobado en el merge del PR #74 (run 33091009147), que quedó verde por el
+# try/catch pero no llegó a comentar.
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  notify-deploy:
+    runs-on: self-hosted
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Comment PR with deploy run link
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const sha = process.env.GITHUB_SHA
+            const { data: prs } = await github.rest.repos.listPullRequestsAssociatedWithCommit({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              commit_sha: sha
+            })
+            if (!prs || prs.length === 0) {
+              core.info('No PR associated with this commit')
+              return
+            }
+            const pr = prs[0]
+            const runUrl = `${process.env.GITHUB_SERVER_URL}/${context.repo.owner}/${context.repo.repo}/actions/runs/${process.env.GITHUB_RUN_ID}`
+            // Este workflow es un aviso, no una compuerta: si no puede comentar
+            // (un PR de un fork, por ejemplo) se deja constancia en el log y el
+            // job sigue verde, para que el rojo del repo signifique siempre que
+            // algo del despliegue se rompió.
+            try {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: pr.number,
+                body: `Despliegue iniciado para el merge de PR #${pr.number} (commit ${sha}). Logs en: ${runUrl}`
+              })
+            } catch (e) {
+              core.warning(`No se pudo comentar el PR #${pr.number}: ${e.message}`)
+            }
+
+      - name: (Optional) Run deploy script if present
+        run: |
+          if [ -x ./script/deploy.sh ]; then
+            ./script/deploy.sh
+          else
+            echo "No deploy script found; skipping deployment step."
+          fi

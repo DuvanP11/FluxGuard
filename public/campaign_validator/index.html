@@ -1,0 +1,3176 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PICAP · Campaign Validator</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236b21a8'/><text x='16' y='24' text-anchor='middle' fill='white' font-size='20' font-weight='900' font-family='Arial'>P</text></svg>">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<!-- Three.js para el fondo lunar 3D (importmap CDN, sin bundler) -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<style>
+:root{
+  --bg:#f0ecf8;--surface:#fff;--surface2:#ede9f5;--border:#d8d0ec;
+  --purple:#6b21a8;--purple2:#7c3aed;--purple-lt:#ede9f5;--purple-md:#a78bfa;
+  --grad1:#4a0e8f;--grad2:#6b21a8;--grad3:#7c3aed;
+  --text1:#1e1333;--text2:#6b5f8a;--text3:#a89fc0;
+  --red:#ef4444;--red-bg:#fef2f2;--green:#22c55e;--green-bg:#f0fdf4;
+  --amber:#f59e0b;--amber-bg:#fffbeb;--orange:#f97316;
+  --card-bg:rgba(255,255,255,0.78);--card-border:rgba(167,139,250,0.38);
+  --card-shadow:rgba(107,33,168,0.2);--radius:16px;
+  --font:'Segoe UI',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:var(--font);background:radial-gradient(ellipse 120% 90% at 28% 42%,#0d1226 0%,#070912 55%,#03040a 100%);min-height:100vh;color:var(--text1);overflow-x:hidden;}
+
+/* ── LUNAR BACKGROUND CANVAS ──────────────────────────────────── */
+#moon-canvas{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none;display:block;}
+
+/* ── HEADER ───────────────────────────────────────────────────── */
+.site-header{background:rgba(14,11,30,.5);backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);border-bottom:1px solid rgba(167,139,250,.2);padding:18px 40px;display:flex;align-items:center;gap:24px;box-shadow:0 8px 32px rgba(0,0,0,.5);position:sticky;top:0;z-index:200;}
+.logo-3d{width:72px;height:72px;flex-shrink:0;animation:float-logo 4s ease-in-out infinite;filter:drop-shadow(0 10px 20px rgba(0,0,0,.35));transform-style:preserve-3d;}
+.logo-3d svg{width:72px;height:72px;}
+.header-text{flex:1;}
+.site-title{font-size:28px;font-weight:900;color:#fff;letter-spacing:.04em;text-shadow:0 2px 12px rgba(0,0,0,.3);}
+.welcome{font-size:15px;color:rgba(255,255,255,.82);margin-top:4px;}
+
+/* ── MAIN LAYOUT ─────────────────────────────────────────────── */
+.page-main{padding:40px 40px 60px;position:relative;z-index:2;min-height:calc(100vh - 118px);display:flex;justify-content:flex-start;align-items:flex-start;}
+.countries-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;width:520px;max-width:100%;margin:0;}
+.countries-grid #card-NIC{grid-column:1 / -1;justify-self:center;width:calc(50% - 10px);}
+/* subtle intro title over the moon, left side */
+.moon-caption{position:absolute;left:52px;bottom:56px;z-index:2;max-width:min(46vw,540px);pointer-events:none;}
+.moon-caption h2{font-size:clamp(26px,3.4vw,46px);font-weight:800;line-height:1.08;letter-spacing:.01em;color:#f4f1ff;text-shadow:0 4px 30px rgba(124,58,237,.35);}
+.moon-caption h2 span{background:linear-gradient(120deg,#c084fc,#8b5cf6);-webkit-background-clip:text;background-clip:text;color:transparent;}
+.moon-caption p{margin-top:14px;font-size:15px;line-height:1.55;color:rgba(226,222,244,.7);max-width:440px;}
+@media(max-width:980px){.moon-caption{display:none;}}
+
+/* ── COUNTRY CARD ────────────────────────────────────────────── */
+.country-card{background:rgba(22,17,42,.55);backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);border:1.5px solid rgba(167,139,250,.28);border-radius:24px;padding:0 0 18px;overflow:hidden;
+  box-shadow:0 24px 60px rgba(0,0,0,.5),0 8px 24px rgba(124,58,237,.18),inset 0 1px 0 rgba(255,255,255,.09);
+  animation:float 6s ease-in-out infinite;transition:transform .3s,box-shadow .3s,border-color .3s;}
+.country-card:hover{transform:translateY(-4px) scale(1.01);border-color:rgba(192,132,252,.5);box-shadow:0 30px 72px rgba(124,58,237,.34),0 8px 24px rgba(124,58,237,.22),inset 0 1px 0 rgba(255,255,255,.14);}
+
+/* ── FLAG & TITLE ────────────────────────────────────────────── */
+.card-flag-band{background:linear-gradient(135deg,rgba(124,58,237,.16),rgba(167,139,250,.05));padding:18px 20px 16px;text-align:center;border-bottom:1px solid rgba(167,139,250,.18);cursor:pointer;user-select:none;position:relative;}
+.card-flag-band:hover{background:linear-gradient(135deg,rgba(124,58,237,.26),rgba(167,139,250,.1));}
+.card-flag{display:block;margin:0 auto;width:120px;height:90px;object-fit:cover;border-radius:10px;filter:drop-shadow(0 8px 18px rgba(0,0,0,.45));animation:flag-bob 3s ease-in-out infinite;}
+/* Modo solo-bandera: oculta los textos, la bandera es el botón */
+.card-flag-band .card-country-name,.card-flag-band .card-currency,.card-flag-band .card-expand-hint{display:none;}
+.card-flag-band{padding:26px 20px !important;}
+.card-country-name{font-size:22px;font-weight:800;color:#ede9fe;letter-spacing:.02em;text-shadow:0 2px 12px rgba(124,58,237,.4);}
+.card-currency{font-size:11px;color:rgba(226,222,244,.5);font-weight:600;margin-top:2px;}
+.card-expand-hint{font-size:11px;color:#c4b5fd;margin-top:10px;font-weight:600;letter-spacing:.03em;transition:opacity .3s;}
+.card-expand-arrow{display:inline-block;margin-left:4px;transition:transform .35s ease;}
+.country-card.expanded .card-expand-hint{opacity:.7;}
+.country-card.expanded .card-expand-arrow{transform:rotate(180deg);}
+
+/* ── CARD BODY (hidden until modal) ──────────────────────────── */
+.card-body{display:none;}
+.country-card{cursor:pointer;}
+
+/* ── MODAL OVERLAY ───────────────────────────────────────────── */
+.modal-overlay{position:fixed;inset:0;background:rgba(30,19,51,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:600;display:none;align-items:flex-start;justify-content:center;padding:28px 16px 40px;}
+.modal-overlay.active{display:flex;animation:fadeBackdrop .22s ease;}
+@keyframes fadeBackdrop{from{opacity:0}to{opacity:1}}
+.modal-box{background:var(--surface);border-radius:24px;width:min(1440px,97vw);flex-shrink:0;overflow:hidden;box-shadow:0 40px 100px rgba(74,14,143,.45),0 8px 32px rgba(0,0,0,.3);animation:slideUp .3s cubic-bezier(.4,0,.2,1);}
+@keyframes slideUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+.modal-hdr{background:linear-gradient(135deg,var(--grad1),var(--grad3));padding:16px 22px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:5;}
+.modal-flag-img{width:76px;height:57px;object-fit:cover;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.35);flex-shrink:0;}
+.modal-hdr-text{flex:1;}
+.modal-cntry-nm{font-size:22px;font-weight:900;color:#fff;letter-spacing:.02em;}
+.modal-cntry-cur{font-size:12px;color:rgba(255,255,255,.72);margin-top:3px;}
+.modal-close-btn{width:38px;height:38px;border-radius:50%;border:2px solid rgba(255,255,255,.38);background:rgba(255,255,255,.12);color:#fff;font-size:18px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.2s;flex-shrink:0;}
+.modal-close-btn:hover{background:rgba(255,255,255,.28);border-color:rgba(255,255,255,.75);}
+.modal-body-wrap{overflow-y:auto;max-height:calc(92vh - 90px);}
+.modal-body-wrap .card-body{display:block;}
+
+/* ── TABS ────────────────────────────────────────────────────── */
+.card-tabs{display:flex;gap:6px;padding:14px 14px 0;flex-wrap:wrap;}
+.tab-btn{flex:1;min-width:90px;padding:9px 6px;font-size:11.5px;font-weight:700;border:1.5px solid var(--border);border-radius:12px;background:var(--surface2);color:var(--text2);cursor:pointer;transition:.2s;text-align:center;white-space:nowrap;}
+.tab-btn:hover{border-color:var(--purple-md);color:var(--purple);}
+.tab-btn.active{background:linear-gradient(135deg,var(--grad1),var(--grad3));color:#fff;border-color:transparent;box-shadow:0 4px 14px rgba(107,33,168,.3);}
+
+/* ── FILTERS BAR ─────────────────────────────────────────────── */
+.filters-bar{margin:12px 14px 0;background:rgba(255,255,255,.62);border:1px solid var(--border);border-radius:14px;padding:12px 14px;}
+.filter-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;}
+.filter-row:last-child{margin-bottom:0;}
+.filter-label{font-size:10.5px;font-weight:700;color:var(--text2);white-space:nowrap;min-width:60px;}
+.filter-input{font-size:11.5px;padding:6px 10px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--text1);outline:none;transition:.15s;}
+.filter-input:focus{border-color:var(--purple-md);box-shadow:0 0 0 2px rgba(167,139,250,.2);}
+.filter-sep{width:1px;height:20px;background:var(--border);flex-shrink:0;}
+.date-toggle{font-size:10.5px;font-weight:700;padding:4px 10px;border-radius:20px;border:1.5px solid var(--purple-md);background:var(--purple);color:#fff;cursor:pointer;transition:.15s;white-space:nowrap;}
+.date-toggle:not(.active){background:#f1f1f5;color:var(--text3);border-color:var(--border);}
+.filter-input.dim{opacity:.35;pointer-events:none;}
+.tyc-link{color:var(--purple);font-size:11px;font-weight:600;text-decoration:none;white-space:nowrap;padding:2px 6px;border-radius:6px;border:1px solid var(--purple-md);background:var(--purple-lt);}
+.tyc-link:hover{background:#ddd6fe;text-decoration:none;}
+.id-search-group{display:flex;gap:4px;align-items:center;flex:1;max-width:340px;}
+.id-type-select{font-size:11px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--text1);cursor:pointer;outline:none;}
+.id-input{flex:1;font-size:11.5px;padding:6px 10px;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--text1);outline:none;}
+.id-input:focus{border-color:var(--purple-md);}
+.btn-search{font-size:11px;padding:6px 12px;border-radius:8px;border:none;background:var(--purple);color:#fff;cursor:pointer;font-weight:700;transition:.15s;}
+.btn-search:hover{background:var(--grad1);}
+
+/* ── PERIOD BUTTONS ──────────────────────────────────────────── */
+.period-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.period-btn{font-size:11px;padding:5px 12px;border-radius:20px;border:1.5px solid var(--border);background:#fff;color:var(--text2);cursor:pointer;font-weight:600;transition:.15s;}
+.period-btn:hover{border-color:var(--purple-md);color:var(--purple);}
+.period-btn.active{background:linear-gradient(135deg,var(--grad1),var(--purple2));color:#fff;border-color:transparent;box-shadow:0 2px 8px rgba(107,33,168,.25);}
+.btn-excel{font-size:11px;padding:5px 13px;border-radius:20px;border:1.5px solid #22c55e;background:#f0fdf4;color:#166534;cursor:pointer;font-weight:700;transition:.15s;}
+.btn-excel:hover{background:#dcfce7;}
+/* v3.3.89: Form del tab "Consulta de Servicios" */
+.cs-form{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:10px;}
+.cs-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;}
+.cs-row:last-child{margin-bottom:0;}
+.cs-row label{font-size:12px;font-weight:600;color:var(--text2);white-space:nowrap;}
+.cs-row input[type=date],.cs-row input[type=text]{padding:6px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:12px;background:var(--surface);color:var(--text1);}
+.cs-row input[type=text]:focus{outline:none;border-color:var(--purple);}
+
+/* v3.3.94 — Auditor TyC */
+.tyc-form{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:10px;}
+.tyc-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 18px;}
+.tyc-card-head{font-size:14px;font-weight:700;color:var(--text1);margin-bottom:10px;}
+.tyc-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px 16px;font-size:12px;color:var(--text2);margin-bottom:10px;}
+.tyc-tiers{font-size:12px;color:var(--text2);margin-bottom:14px;}
+.tyc-tier-chip{display:inline-block;background:rgba(139,92,246,.15);color:#8b5cf6;padding:3px 9px;border-radius:12px;font-weight:600;font-size:11px;margin:2px 4px 2px 0;}
+.tyc-rules-head{font-size:12px;font-weight:600;color:var(--text2);margin:10px 0 6px;}
+.tyc-rule{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;margin-bottom:6px;cursor:pointer;background:var(--surface2);transition:background .15s;}
+.tyc-rule:hover{background:var(--surface);}
+.tyc-rule-off{opacity:.45;cursor:not-allowed;}
+.tyc-rule input[type=checkbox]{width:16px;height:16px;cursor:pointer;flex-shrink:0;}
+.tyc-rule-body{flex:1;}
+.tyc-rule-label{font-size:12px;font-weight:600;color:var(--text1);}
+.tyc-rule-value{font-size:11px;color:var(--text-muted);margin-top:1px;}
+.tyc-rule-tag{font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;background:rgba(16,185,129,.15);color:#10b981;text-transform:uppercase;}
+.tyc-rule-off .tyc-rule-tag{background:rgba(120,120,120,.2);color:var(--text-muted);}
+.tyc-verdict.gana{border-color:#10b981;background:rgba(16,185,129,.06);}
+.tyc-verdict.noGana{border-color:#ef4444;background:rgba(239,68,68,.06);}
+.tyc-verdict-head{font-size:22px;font-weight:800;display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;}
+.tyc-verdict.gana .tyc-verdict-head{color:#10b981;}
+.tyc-verdict.noGana .tyc-verdict-head{color:#ef4444;}
+.tyc-verdict-driver{font-family:monospace;font-size:11px;background:var(--surface2);padding:3px 8px;border-radius:6px;color:var(--text2);}
+/* v3.3.116: razón del veredicto en caja legible (no itálica), color según gana/no gana */
+.tyc-verdict-reason{font-size:14px;line-height:1.5;color:var(--text1);margin-bottom:12px;padding:10px 12px;border-radius:8px;border-left:4px solid #94a3b8;background:rgba(148,163,184,.12);}
+.tyc-verdict.gana .tyc-verdict-reason{border-left-color:#10b981;background:rgba(16,185,129,.09);}
+.tyc-verdict.noGana .tyc-verdict-reason{border-left-color:#ef4444;background:rgba(239,68,68,.08);}
+.tyc-verdict-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;font-size:12px;color:var(--text2);margin-bottom:8px;}
+.tyc-verdict-grid b{color:var(--text-muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.3px;}
+.tyc-verdict-detail{margin-top:10px;font-size:12px;}
+.tyc-verdict-detail summary{cursor:pointer;color:var(--text-muted);}
+.tyc-verdict-detail ul{margin:6px 0 0 0;padding-left:18px;color:var(--text2);}
+
+/* v3.3.97 — comparación de pago + tablas asociadas */
+.tyc-pago-box{margin:14px 0;padding:12px 14px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);}
+.tyc-pago-box.pago-ok       {border-color:#10b981;background:rgba(16,185,129,.06);}
+.tyc-pago-box.pago-sobre    {border-color:#ef4444;background:rgba(239,68,68,.06);}
+.tyc-pago-box.pago-sub      {border-color:#f59e0b;background:rgba(245,158,11,.08);}
+.tyc-pago-box.pago-pendiente{border-color:#94a3b8;background:rgba(148,163,184,.08);}
+.tyc-pago-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px;}
+.tyc-pago-lbl{font-size:10px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.3px;}
+.tyc-pago-val{font-size:16px;font-weight:700;color:var(--text1);}
+.tyc-mini-table{width:100%;font-size:11px;margin-top:6px;border-collapse:collapse;}
+.tyc-mini-table th{text-align:left;background:var(--surface2);color:var(--text-muted);font-weight:600;padding:5px 8px;border-bottom:1px solid var(--border);}
+.tyc-mini-table td{padding:5px 8px;border-bottom:1px solid var(--border);color:var(--text2);}
+.tyc-mini-table .mono{font-family:monospace;font-size:10px;}
+.btn-email{font-size:11px;padding:5px 13px;border-radius:20px;border:1.5px solid var(--purple-md);background:var(--purple-lt);color:var(--purple);cursor:pointer;font-weight:700;transition:.15s;}
+.btn-email:hover{background:#ddd6fe;}
+.month-year-group{display:flex;gap:4px;}
+.my-select{font-size:11px;padding:5px 8px;border-radius:8px;border:1.5px solid var(--border);background:#fff;color:var(--text1);cursor:pointer;outline:none;}
+
+/* ── TAB PANELS ──────────────────────────────────────────────── */
+.tab-panels{padding:14px;}
+.tab-panel{display:none;}
+.tab-panel.active{display:block;}
+
+/* ── KPI GRID ────────────────────────────────────────────────── */
+.kpi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;}
+.kpi-card{background:#fff;border:1px solid var(--border);border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px;transition:.2s;}
+.kpi-card:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(107,33,168,.12);}
+/* v3.3.86: Insight Card — análisis narrativo del periodo, debajo de los KPIs. */
+.insight-card{background:linear-gradient(135deg,#faf5ff 0%,#f0e7ff 100%);border:1px solid #d8c3ee;border-radius:16px;padding:18px 22px;margin-bottom:18px;box-shadow:0 4px 18px rgba(107,33,168,.08);}
+.insight-card-title{font-size:14px;font-weight:800;color:#5b21b6;margin-bottom:10px;display:flex;align-items:center;gap:8px;letter-spacing:.3px;}
+.insight-card-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px 24px;}
+.insight-line{font-size:13px;color:#3b1762;line-height:1.5;display:flex;align-items:flex-start;gap:8px;}
+.insight-line strong{color:#5b21b6;font-weight:700;}
+.insight-line .bullet{color:#7c3aed;font-weight:bold;flex-shrink:0;}
+.insight-card-empty{font-size:12px;color:#6b5f8a;font-style:italic;text-align:center;padding:8px 0;}
+@media(max-width:780px){.insight-card-grid{grid-template-columns:1fr;}}
+.kpi-icon{font-size:26px;line-height:1;flex-shrink:0;}
+.kpi-body{}
+.kpi-value{font-size:20px;font-weight:800;color:var(--text1);line-height:1.1;}
+.kpi-label{font-size:10px;color:var(--text2);font-weight:600;margin-top:2px;text-transform:uppercase;letter-spacing:.04em;}
+.kpi-purple{border-left:4px solid var(--purple);}
+.kpi-green{border-left:4px solid var(--green);}
+.kpi-amber{border-left:4px solid var(--amber);}
+.kpi-red{border-left:4px solid var(--red);}
+.kpi-blue{border-left:4px solid #3b82f6;}
+.kpi-teal{border-left:4px solid #14b8a6;}
+
+/* ── SECTION TITLES ──────────────────────────────────────────── */
+.section-title{font-size:12.5px;font-weight:800;color:var(--purple);text-transform:uppercase;letter-spacing:.06em;margin:14px 0 8px;display:flex;align-items:center;gap:6px;}
+.section-title::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* ── TABLES ──────────────────────────────────────────────────── */
+.table-wrap{overflow-x:auto;border-radius:12px;border:1px solid var(--border);margin-bottom:16px;}
+.table-wrap.scrollable-y{max-height:320px;overflow-y:auto;}
+/* v3.3.115: barra de scroll horizontal espejo, arriba de la tabla */
+.hscroll-top{overflow-x:auto;overflow-y:hidden;margin:6px 0;border-radius:8px;}
+.hscroll-top-inner{height:1px;}
+table{width:100%;border-collapse:collapse;font-size:11.5px;}
+thead{position:sticky;top:0;z-index:2;}
+thead tr.th-main th{background:linear-gradient(135deg,var(--grad1),var(--purple2));color:#fff;padding:8px 10px;text-align:left;font-weight:700;font-size:11px;letter-spacing:.03em;white-space:nowrap;cursor:pointer;user-select:none;}
+thead tr.th-main th:hover{background:linear-gradient(135deg,var(--purple2),#8b5cf6);}
+thead tr.th-main th.no-sort{cursor:default;}
+thead tr.th-main th.sorted-asc::after{content:' ↑';opacity:.8;}
+thead tr.th-main th.sorted-desc::after{content:' ↓';opacity:.8;}
+thead tr.th-filter th{background:#f8f5ff;padding:3px 4px;border-bottom:1px solid var(--border);}
+.col-filter-inp{width:100%;font-size:10.5px;padding:4px 6px;border:1px solid var(--border);border-radius:6px;background:#fff;color:var(--text1);outline:none;}
+.col-filter-inp:focus{border-color:var(--purple-md);}
+tbody tr{border-bottom:1px solid rgba(216,208,236,.35);transition:.1s;}
+tbody tr:hover td{background:rgba(237,233,254,.55)!important;}
+tbody tr:nth-child(even) td{background:rgba(248,245,255,.6);}
+td{padding:7px 10px;color:var(--text1);vertical-align:middle;white-space:nowrap;}
+td.wrap-cell{white-space:normal;min-width:160px;max-width:260px;}
+.no-data{text-align:center;padding:24px;color:var(--text3);font-size:13px;}
+
+/* ── BADGES ──────────────────────────────────────────────────── */
+.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:10px;font-weight:700;white-space:nowrap;}
+.b-ok{background:var(--green-bg);color:#166534;}
+.b-warn{background:var(--amber-bg);color:#92400e;}
+.b-danger{background:var(--red-bg);color:#991b1b;}
+.b-purple{background:var(--purple-lt);color:var(--purple);}
+.b-gray{background:#f1f5f9;color:#475569;}
+.b-blue{background:#eff6ff;color:#1d4ed8;}
+.b-fraud{background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;}
+
+/* ── FRAUD FILTER BAR ────────────────────────────────────────── */
+.fraud-bar{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap;}
+.btn-fraud{font-size:11.5px;padding:7px 18px;border-radius:20px;border:1.5px solid var(--border);background:#fff;color:var(--text2);cursor:pointer;font-weight:700;transition:.2s;}
+.btn-fraud.danger-active{background:var(--red-bg);color:var(--red);border-color:var(--red);}
+.fraud-count{font-size:11px;color:var(--text3);}
+
+/* ── STATS TWO-COL ───────────────────────────────────────────── */
+.stats-2col{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px;}
+
+/* ── CHART CONTAINER ─────────────────────────────────────────── */
+.chart-wrap{background:#fff;border:1px solid var(--border);border-radius:14px;padding:12px;max-height:240px;}
+
+/* ── SCROLLBAR ───────────────────────────────────────────────── */
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--purple-md);border-radius:3px;}
+
+/* ── ANIMATIONS ──────────────────────────────────────────────── */
+@keyframes float{
+  0%,100%{transform:translateY(0);box-shadow:0 24px 60px var(--card-shadow),0 8px 24px rgba(124,58,237,.12),inset 0 2px 0 rgba(255,255,255,.7);}
+  50%{transform:translateY(-16px);box-shadow:0 40px 80px rgba(107,33,168,.28),0 16px 40px rgba(124,58,237,.18),inset 0 2px 0 rgba(255,255,255,.7);}
+}
+@keyframes float-logo{
+  0%,100%{transform:perspective(400px) rotateY(0deg) rotateX(0deg) translateY(0);}
+  25%{transform:perspective(400px) rotateY(10deg) rotateX(4deg) translateY(-6px);}
+  50%{transform:perspective(400px) rotateY(0deg) rotateX(8deg) translateY(-10px);}
+  75%{transform:perspective(400px) rotateY(-8deg) rotateX(3deg) translateY(-5px);}
+}
+@keyframes flag-bob{
+  0%,100%{transform:translateY(0) rotate(0deg);}
+  40%{transform:translateY(-5px) rotate(2deg);}
+  70%{transform:translateY(-3px) rotate(-1deg);}
+}
+
+/* ── RESPONSIVE ──────────────────────────────────────────────── */
+@media(max-width:980px){.page-main{justify-content:center;align-items:flex-start;padding:28px 20px 60px;}.countries-grid{width:100%;max-width:520px;}}
+@media(max-width:580px){.kpi-grid{grid-template-columns:1fr 1fr;}.stats-2col{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<!-- ══ LUNAR INTERACTIVE BACKGROUND ═══════════════════════════════ -->
+<canvas id="moon-canvas"></canvas>
+
+<!-- ══ HEADER ══════════════════════════════════════════════════════ -->
+<header class="site-header">
+  <div class="logo-3d">
+    <svg viewBox="0 0 72 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="lg1" x1="0" y1="0" x2="72" y2="72" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#c084fc"/><stop offset="1" stop-color="#4a0e8f"/>
+        </linearGradient>
+        <filter id="gshadow"><feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#4a0e8f" flood-opacity="0.6"/></filter>
+      </defs>
+      <rect width="72" height="72" rx="18" fill="url(#lg1)" filter="url(#gshadow)"/>
+      <text x="36" y="52" text-anchor="middle" fill="white" font-size="44" font-weight="900" font-family="Segoe UI,Arial,sans-serif">P</text>
+    </svg>
+  </div>
+  <div class="header-text">
+    <h1 class="site-title">PICAP CAMPAIGN VALIDATOR</h1>
+    <p class="welcome">¡Bienvenido, Usuario! 🤘🏻</p>
+  </div>
+</header>
+
+<!-- ══ MAIN GRID ════════════════════════════════════════════════════ -->
+<main class="page-main">
+<div class="moon-caption">
+  <h2>Valida campañas<br><span>con datos reales</span></h2>
+  <p>Selecciona un país para explorar estadística, seguimiento, detallado y auditoría de términos y condiciones en vivo desde ClickHouse.</p>
+  <p id="moon-hint" style="margin-top:16px;font-size:13px;font-weight:600;color:rgba(196,181,253,.75);letter-spacing:.02em;transition:opacity .8s;">🌙 Haz clic en la luna para liberar su órbita</p>
+</div>
+<div class="countries-grid">
+
+<!-- ────────────────────── COLOMBIA ──────────────────────────── -->
+<div class="country-card" style="animation-delay:0s" id="card-COL" title="Colombia — abrir campañas" onclick="openCountry('COL')">
+  <div class="card-flag-band">
+    <img class="card-flag" src="https://flagcdn.com/w160/co.png" alt="Colombia">
+    <div class="card-country-name">Colombia</div>
+    <div class="card-currency">COP · Bogotá / Medellín / Cali…</div>
+    <div class="card-expand-hint">Abrir módulos →</div>
+  </div>
+  <div class="card-body">
+  <div class="card-tabs" id="tabs-COL">
+    <button class="tab-btn active" onclick="openTab('COL','est')">📊 Estadística</button>
+    <button class="tab-btn" onclick="openTab('COL','seg')">📡 Seguimiento</button>
+    <button class="tab-btn" onclick="openTab('COL','det')">🔍 Detallado</button>
+    <button class="tab-btn" onclick="openTab('COL','cs')">🔧 Consulta Servicios</button>
+    <button class="tab-btn" onclick="openTab('COL','tyc')">📄 Auditor TyC</button>
+  </div>
+  <div class="filters-bar" id="fbar-COL">
+    <div class="filter-row">
+      <button class="date-toggle active" id="dt-svc-COL" onclick="toggleDateFilter('COL','svc')">🗓 Servicios</button>
+      <input type="date" class="filter-input" id="svc-from-COL" value="2026-06-04" onchange="renderAll('COL')">
+      <span style="font-size:11px;color:var(--text3)">—</span>
+      <input type="date" class="filter-input" id="svc-to-COL" value="2026-06-11" onchange="renderAll('COL')">
+      <span class="filter-sep"></span>
+      <button class="date-toggle active" id="dt-pay-COL" onclick="toggleDateFilter('COL','pay')">💳 Pago TX</button>
+      <input type="date" class="filter-input" id="pay-from-COL" value="2026-06-04" onchange="renderAll('COL'); cargarDesdeCH()">
+      <span style="font-size:11px;color:var(--text3)">—</span>
+      <input type="date" class="filter-input" id="pay-to-COL" value="2026-06-11" onchange="renderAll('COL'); cargarDesdeCH()">
+    </div>
+    <div class="filter-row">
+      <span class="filter-label">🔎 Buscar ID:</span>
+      <div class="id-search-group">
+        <select class="id-type-select" id="id-type-COL">
+          <option value="campaign">ID Campaña</option>
+          <option value="user">ID Usuario</option>
+          <option value="booking">ID Booking</option>
+          <option value="tx">ID Transacción</option>
+        </select>
+        <input type="text" class="id-input" id="id-val-COL" placeholder="Ingresa un ID…">
+        <button class="btn-search" onclick="searchById('COL')">Buscar</button>
+      </div>
+      <span class="filter-sep"></span>
+      <button class="btn-excel" onclick="exportExcel('COL')">⬇ Excel</button>
+      <button class="btn-email" onclick="sendEmail('COL')">✉ Correo</button>
+    </div>
+    <div class="period-row">
+      <span class="filter-label">⏱ Periodo:</span>
+      <button class="period-btn active" onclick="setPeriod('COL',7,this)">7 días</button>
+      <button class="period-btn" onclick="setPeriod('COL',15,this)">15 días</button>
+      <button class="period-btn" onclick="setPeriod('COL',30,this)">30 días</button>
+      <div class="month-year-group">
+        <select class="my-select" id="month-COL" onchange="setMonth('COL')"><option value="">Mes</option><option>Ene</option><option>Feb</option><option>Mar</option><option>Abr</option><option>May</option><option selected>Jun</option><option>Jul</option><option>Ago</option><option>Sep</option><option>Oct</option><option>Nov</option><option>Dic</option></select>
+        <select class="my-select" id="year-COL" onchange="setMonth('COL')"><option>2025</option><option selected>2026</option></select>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-panels">
+    <!-- ── ESTADÍSTICA ── -->
+    <div class="tab-panel active" id="COL-est">
+      <div class="kpi-grid" id="kpi-COL"></div>
+      <div class="insight-card" id="insight-COL"></div>
+      <div class="section-title">📋 Resumen por Campaña</div>
+      <div class="table-wrap scrollable-y" id="camp-resume-COL"></div>
+      <div class="section-title">📍 Estadística por Ciudad</div>
+      <div class="table-wrap scrollable-y" id="city-tbl-COL"></div>
+      <div class="stats-2col">
+        <div>
+          <div class="section-title">🏆 Top 10 Pilotos Ganadores</div>
+          <div class="table-wrap scrollable-y" id="top-pilots-COL"></div>
+        </div>
+        <div>
+          <div class="section-title">🎯 Top 10 Campañas Pagadas</div>
+          <div class="table-wrap scrollable-y" id="top-camps-COL"></div>
+        </div>
+      </div>
+      <div class="stats-2col">
+        <div>
+          <div class="section-title">📡 Regla Monitoreo (regla_distancia)</div>
+          <div class="table-wrap" id="tbl-monit-COL"></div>
+        </div>
+        <div>
+          <div class="section-title">🃏 Regla Trump (reason_text)</div>
+          <div class="table-wrap" id="tbl-trump-COL"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SEGUIMIENTO ── -->
+    <div class="tab-panel" id="COL-seg">
+      <div class="fraud-bar">
+        <button class="btn-fraud" id="fraud-btn-COL" onclick="toggleFraud('COL')">🚨 Solo Alertas de Fraude</button>
+        <button class="btn-fraud" id="cero-btn-COL" onclick="toggleCero('COL')">💲 Solo Pago $0</button>
+        <span class="fraud-count" id="fraud-count-COL"></span>
+      </div>
+      <div class="table-wrap scrollable-y" id="seg-tbl-COL"></div>
+    </div>
+
+    <!-- ── DETALLADO ── -->
+    <div class="tab-panel" id="COL-det">
+      <div class="table-wrap" style="max-height:480px;overflow-y:auto;" id="det-tbl-COL"></div>
+    </div>
+    <!-- v3.3.89: Consulta de Servicios (nuevo submódulo) -->
+    <div class="tab-panel" id="COL-cs">
+      <div class="cs-form">
+        <div class="cs-row">
+          <label>Fecha desde:</label>
+          <input type="date" id="cs-from-COL" value="2026-06-01">
+          <label>Fecha hasta:</label>
+          <input type="date" id="cs-to-COL" value="2026-06-17">
+        </div>
+        <div class="cs-row">
+          <label>ID Piloto (opcional):</label>
+          <input type="text" id="cs-driver-COL" placeholder="24 hex chars del driver_id" maxlength="24" style="font-family:monospace;font-size:11px;flex:1">
+          <button class="btn-search" onclick="buscarConsultaServicios('COL')">🔍 Buscar</button>
+          <button class="btn-excel" onclick="exportarConsultaServicios('COL')">⬇ Excel</button>
+        </div>
+      </div>
+      <div id="cs-status-COL" style="display:none;margin-top:10px;padding:8px 12px;border-radius:6px;font-size:12px"></div>
+      <div class="table-wrap" style="max-height:480px;overflow-y:auto;margin-top:10px;" id="cs-tbl-COL"></div>
+    </div>
+
+    <!-- v3.3.94: Auditor de TyC — descarga PDF, extrae texto, parsea reglas, audita -->
+    <div class="tab-panel" id="COL-tyc">
+      <div class="tyc-form">
+        <div class="cs-row">
+          <label>URL del PDF:</label>
+          <input type="text" id="tyc-url-COL" placeholder="https://static.picap.co/campaigns/.../TyC_...pdf" style="font-family:monospace;font-size:11px;flex:1">
+          <button class="btn-search" onclick="cargarTyC('COL')">📥 Cargar TyC</button>
+        </div>
+        <div class="cs-row">
+          <label>ID Piloto:</label>
+          <input type="text" id="tyc-driver-COL" placeholder="24 hex chars del driver_id" maxlength="24" style="font-family:monospace;font-size:11px;flex:1">
+          <button class="btn-search" onclick="auditarTyC('COL')" id="tyc-btn-audit-COL" disabled>⚖️ Auditar piloto</button>
+        </div>
+        <div class="cs-row" title="Si lo dejas vacío, el backend busca la familia de campañas automáticamente por nombre del TyC.">
+          <label>ID Campaña (override, opcional):</label>
+          <input type="text" id="tyc-campaign-override-COL" placeholder="hex 24 chars o slug — ej: vuelve-y-llevate-el-bono-2026-06-06" style="font-family:monospace;font-size:11px;flex:1">
+        </div>
+        <details style="margin-top:8px">
+          <summary style="cursor:pointer;font-size:11px;color:var(--text-muted)">¿No puedes descargar el PDF? (CORS) — pegar texto manualmente</summary>
+          <textarea id="tyc-text-COL" placeholder="Pega aquí el texto del TyC del PDF..." rows="8"
+            style="width:100%;margin-top:6px;font-family:monospace;font-size:11px;padding:8px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text)"></textarea>
+          <button class="btn-search" onclick="parsearTextoTyC('COL')" style="margin-top:6px">🔍 Parsear texto</button>
+        </details>
+      </div>
+      <div id="tyc-status-COL" style="display:none;margin-top:10px;padding:8px 12px;border-radius:6px;font-size:12px"></div>
+      <div id="tyc-reglas-COL" style="margin-top:12px"></div>
+      <div id="tyc-veredicto-COL" style="margin-top:12px"></div>
+    </div>
+  </div>
+  </div><!-- /card-body COL -->
+</div><!-- /Colombia -->
+
+
+<!-- ────────────────────── MÉXICO ────────────────────────────── -->
+<div class="country-card" style="animation-delay:2s" id="card-MEX" title="México — abrir campañas" onclick="openCountry('MEX')">
+  <div class="card-flag-band">
+    <img class="card-flag" src="https://flagcdn.com/w160/mx.png" alt="México">
+    <div class="card-country-name">México</div>
+    <div class="card-currency">MXN · CDMX / Guadalajara / Monterrey…</div>
+    <div class="card-expand-hint">Abrir módulos →</div>
+  </div>
+  <div class="card-body">
+  <div class="card-tabs" id="tabs-MEX">
+    <button class="tab-btn active" onclick="openTab('MEX','est')">📊 Estadística</button>
+    <button class="tab-btn" onclick="openTab('MEX','seg')">📡 Seguimiento</button>
+    <button class="tab-btn" onclick="openTab('MEX','det')">🔍 Detallado</button>
+    <button class="tab-btn" onclick="openTab('MEX','cs')">🔧 Consulta Servicios</button>
+    <button class="tab-btn" onclick="openTab('MEX','tyc')">📄 Auditor TyC</button>
+  </div>
+  <div class="filters-bar" id="fbar-MEX">
+    <div class="filter-row">
+      <button class="date-toggle active" id="dt-svc-MEX" onclick="toggleDateFilter('MEX','svc')">🗓 Servicios</button>
+      <input type="date" class="filter-input" id="svc-from-MEX" value="2026-06-04" onchange="renderAll('MEX')">
+      <span style="font-size:11px;color:var(--text3)">—</span>
+      <input type="date" class="filter-input" id="svc-to-MEX" value="2026-06-11" onchange="renderAll('MEX')">
+      <span class="filter-sep"></span>
+      <button class="date-toggle active" id="dt-pay-MEX" onclick="toggleDateFilter('MEX','pay')">💳 Pago TX</button>
+      <input type="date" class="filter-input" id="pay-from-MEX" value="2026-06-04" onchange="renderAll('MEX')">
+      <span style="font-size:11px;color:var(--text3)">—</span>
+      <input type="date" class="filter-input" id="pay-to-MEX" value="2026-06-11" onchange="renderAll('MEX')">
+    </div>
+    <div class="filter-row">
+      <span class="filter-label">🔎 Buscar ID:</span>
+      <div class="id-search-group">
+        <select class="id-type-select"><option>ID Campaña</option><option>ID Usuario</option><option>ID Booking</option><option>ID Transacción</option></select>
+        <input type="text" class="id-input" placeholder="Ingresa un ID…">
+        <button class="btn-search">Buscar</button>
+      </div>
+      <span class="filter-sep"></span>
+      <button class="btn-excel" onclick="exportExcel('MEX')">⬇ Excel</button>
+      <button class="btn-email">✉ Correo</button>
+    </div>
+    <div class="period-row">
+      <span class="filter-label">⏱ Periodo:</span>
+      <button class="period-btn active" onclick="setPeriod('MEX',7,this)">7 días</button>
+      <button class="period-btn" onclick="setPeriod('MEX',15,this)">15 días</button>
+      <button class="period-btn" onclick="setPeriod('MEX',30,this)">30 días</button>
+      <div class="month-year-group">
+        <select class="my-select" id="month-MEX" onchange="setMonth('MEX')"><option value="">Mes</option><option>May</option><option selected>Jun</option></select>
+        <select class="my-select" id="year-MEX" onchange="setMonth('MEX')"><option selected>2026</option></select>
+      </div>
+    </div>
+  </div>
+  <div class="tab-panels">
+    <div class="tab-panel active" id="MEX-est">
+      <div class="kpi-grid" id="kpi-MEX"></div>
+      <div class="insight-card" id="insight-MEX"></div>
+      <div class="section-title">📋 Resumen por Campaña</div>
+      <div class="table-wrap scrollable-y" id="camp-resume-MEX"></div>
+      <div class="section-title">📍 Estadística por Ciudad</div>
+      <div class="table-wrap scrollable-y" id="city-tbl-MEX"></div>
+      <div class="stats-2col">
+        <div><div class="section-title">🏆 Top 10 Pilotos Ganadores</div><div class="table-wrap scrollable-y" id="top-pilots-MEX"></div></div>
+        <div><div class="section-title">🎯 Top 10 Campañas Pagadas</div><div class="table-wrap scrollable-y" id="top-camps-MEX"></div></div>
+      </div>
+      <div class="stats-2col">
+        <div><div class="section-title">📡 Regla Monitoreo</div><div class="table-wrap" id="tbl-monit-MEX"></div></div>
+        <div><div class="section-title">🃏 Regla Trump</div><div class="table-wrap" id="tbl-trump-MEX"></div></div>
+      </div>
+    </div>
+    <div class="tab-panel" id="MEX-seg">
+      <div class="fraud-bar"><button class="btn-fraud" id="fraud-btn-MEX" onclick="toggleFraud('MEX')">🚨 Solo Alertas de Fraude</button><button class="btn-fraud" id="cero-btn-MEX" onclick="toggleCero('MEX')">💲 Solo Pago $0</button><span class="fraud-count" id="fraud-count-MEX"></span></div>
+      <div class="table-wrap scrollable-y" id="seg-tbl-MEX"></div>
+    </div>
+    <div class="tab-panel" id="MEX-det"><div class="table-wrap" style="max-height:480px;overflow-y:auto;" id="det-tbl-MEX"></div></div>
+    <div class="tab-panel" id="MEX-cs">
+      <div class="cs-form">
+        <div class="cs-row">
+          <label>Fecha desde:</label>
+          <input type="date" id="cs-from-MEX" value="2026-06-01">
+          <label>Fecha hasta:</label>
+          <input type="date" id="cs-to-MEX" value="2026-06-17">
+        </div>
+        <div class="cs-row">
+          <label>ID Piloto (opcional):</label>
+          <input type="text" id="cs-driver-MEX" placeholder="24 hex chars del driver_id" maxlength="24" style="font-family:monospace;font-size:11px;flex:1">
+          <button class="btn-search" onclick="buscarConsultaServicios('MEX')">🔍 Buscar</button>
+          <button class="btn-excel" onclick="exportarConsultaServicios('MEX')">⬇ Excel</button>
+        </div>
+      </div>
+      <div id="cs-status-MEX" style="display:none;margin-top:10px;padding:8px 12px;border-radius:6px;font-size:12px"></div>
+      <div class="table-wrap" style="max-height:480px;overflow-y:auto;margin-top:10px;" id="cs-tbl-MEX"></div>
+    </div>
+
+    <!-- v3.3.109: Auditor TyC en MEX -->
+    <div class="tab-panel" id="MEX-tyc">
+      <div class="tyc-form">
+        <div class="cs-row">
+          <label>URL del PDF:</label>
+          <input type="text" id="tyc-url-MEX" placeholder="https://static.picap.co/campaigns/.../TyC_...pdf" style="font-family:monospace;font-size:11px;flex:1">
+          <button class="btn-search" onclick="cargarTyC('MEX')">📥 Cargar TyC</button>
+        </div>
+        <div class="cs-row">
+          <label>ID Piloto:</label>
+          <input type="text" id="tyc-driver-MEX" placeholder="24 hex chars del driver_id" maxlength="24" style="font-family:monospace;font-size:11px;flex:1">
+          <button class="btn-search" onclick="auditarTyC('MEX')" id="tyc-btn-audit-MEX" disabled>⚖️ Auditar piloto</button>
+        </div>
+        <div class="cs-row" title="Si lo dejas vacío, el backend busca la familia de campañas automáticamente por nombre del TyC.">
+          <label>ID Campaña (override, opcional):</label>
+          <input type="text" id="tyc-campaign-override-MEX" placeholder="hex 24 chars o slug" style="font-family:monospace;font-size:11px;flex:1">
+        </div>
+        <details style="margin-top:8px">
+          <summary style="cursor:pointer;font-size:11px;color:var(--text-muted)">¿No puedes descargar el PDF? (CORS) — pegar texto manualmente</summary>
+          <textarea id="tyc-text-MEX" placeholder="Pega aquí el texto del TyC del PDF..." rows="8"
+            style="width:100%;margin-top:6px;font-family:monospace;font-size:11px;padding:8px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text)"></textarea>
+          <button class="btn-search" onclick="parsearTextoTyC('MEX')" style="margin-top:6px">🔍 Parsear texto</button>
+        </details>
+      </div>
+      <div id="tyc-status-MEX" style="display:none;margin-top:10px;padding:8px 12px;border-radius:6px;font-size:12px"></div>
+      <div id="tyc-reglas-MEX" style="margin-top:12px"></div>
+      <div id="tyc-veredicto-MEX" style="margin-top:12px"></div>
+    </div>
+  </div>
+  </div><!-- /card-body MEX -->
+</div><!-- /Mexico -->
+
+
+<!-- ──────────────────── NICARAGUA ───────────────────────────── -->
+<div class="country-card" style="animation-delay:4s" id="card-NIC" title="Nicaragua — abrir campañas" onclick="openCountry('NIC')">
+  <div class="card-flag-band">
+    <img class="card-flag" src="https://flagcdn.com/w160/ni.png" alt="Nicaragua">
+    <div class="card-country-name">Nicaragua</div>
+    <div class="card-currency">NIO · Managua / León / Masaya…</div>
+    <div class="card-expand-hint">Abrir módulos →</div>
+  </div>
+  <div class="card-body">
+  <div class="card-tabs" id="tabs-NIC">
+    <button class="tab-btn active" onclick="openTab('NIC','est')">📊 Estadística</button>
+    <button class="tab-btn" onclick="openTab('NIC','seg')">📡 Seguimiento</button>
+    <button class="tab-btn" onclick="openTab('NIC','det')">🔍 Detallado</button>
+    <button class="tab-btn" onclick="openTab('NIC','cs')">🔧 Consulta Servicios</button>
+    <button class="tab-btn" onclick="openTab('NIC','tyc')">📄 Auditor TyC</button>
+  </div>
+  <div class="filters-bar" id="fbar-NIC">
+    <div class="filter-row">
+      <button class="date-toggle active" id="dt-svc-NIC" onclick="toggleDateFilter('NIC','svc')">🗓 Servicios</button>
+      <input type="date" class="filter-input" id="svc-from-NIC" value="2026-06-04" onchange="renderAll('NIC')">
+      <span style="font-size:11px;color:var(--text3)">—</span>
+      <input type="date" class="filter-input" id="svc-to-NIC" value="2026-06-11" onchange="renderAll('NIC')">
+      <span class="filter-sep"></span>
+      <button class="date-toggle active" id="dt-pay-NIC" onclick="toggleDateFilter('NIC','pay')">💳 Pago TX</button>
+      <input type="date" class="filter-input" id="pay-from-NIC" value="2026-06-04" onchange="renderAll('NIC')">
+      <span style="font-size:11px;color:var(--text3)">—</span>
+      <input type="date" class="filter-input" id="pay-to-NIC" value="2026-06-11" onchange="renderAll('NIC')">
+    </div>
+    <div class="filter-row">
+      <span class="filter-label">🔎 Buscar ID:</span>
+      <div class="id-search-group">
+        <select class="id-type-select"><option>ID Campaña</option><option>ID Usuario</option><option>ID Booking</option><option>ID Transacción</option></select>
+        <input type="text" class="id-input" placeholder="Ingresa un ID…">
+        <button class="btn-search">Buscar</button>
+      </div>
+      <span class="filter-sep"></span>
+      <button class="btn-excel" onclick="exportExcel('NIC')">⬇ Excel</button>
+      <button class="btn-email">✉ Correo</button>
+    </div>
+    <div class="period-row">
+      <span class="filter-label">⏱ Periodo:</span>
+      <button class="period-btn active" onclick="setPeriod('NIC',7,this)">7 días</button>
+      <button class="period-btn" onclick="setPeriod('NIC',15,this)">15 días</button>
+      <button class="period-btn" onclick="setPeriod('NIC',30,this)">30 días</button>
+      <div class="month-year-group">
+        <select class="my-select" id="month-NIC" onchange="setMonth('NIC')"><option value="">Mes</option><option>May</option><option selected>Jun</option></select>
+        <select class="my-select" id="year-NIC" onchange="setMonth('NIC')"><option selected>2026</option></select>
+      </div>
+    </div>
+  </div>
+  <div class="tab-panels">
+    <div class="tab-panel active" id="NIC-est">
+      <div class="kpi-grid" id="kpi-NIC"></div>
+      <div class="insight-card" id="insight-NIC"></div>
+      <div class="section-title">📋 Resumen por Campaña</div>
+      <div class="table-wrap scrollable-y" id="camp-resume-NIC"></div>
+      <div class="section-title">📍 Estadística por Ciudad</div>
+      <div class="table-wrap scrollable-y" id="city-tbl-NIC"></div>
+      <div class="stats-2col">
+        <div><div class="section-title">🏆 Top 10 Pilotos Ganadores</div><div class="table-wrap scrollable-y" id="top-pilots-NIC"></div></div>
+        <div><div class="section-title">🎯 Top 10 Campañas Pagadas</div><div class="table-wrap scrollable-y" id="top-camps-NIC"></div></div>
+      </div>
+      <div class="stats-2col">
+        <div><div class="section-title">📡 Regla Monitoreo</div><div class="table-wrap" id="tbl-monit-NIC"></div></div>
+        <div><div class="section-title">🃏 Regla Trump</div><div class="table-wrap" id="tbl-trump-NIC"></div></div>
+      </div>
+    </div>
+    <div class="tab-panel" id="NIC-seg">
+      <div class="fraud-bar"><button class="btn-fraud" id="fraud-btn-NIC" onclick="toggleFraud('NIC')">🚨 Solo Alertas de Fraude</button><button class="btn-fraud" id="cero-btn-NIC" onclick="toggleCero('NIC')">💲 Solo Pago $0</button><span class="fraud-count" id="fraud-count-NIC"></span></div>
+      <div class="table-wrap scrollable-y" id="seg-tbl-NIC"></div>
+    </div>
+    <div class="tab-panel" id="NIC-det"><div class="table-wrap" style="max-height:480px;overflow-y:auto;" id="det-tbl-NIC"></div></div>
+    <div class="tab-panel" id="NIC-cs">
+      <div class="cs-form">
+        <div class="cs-row">
+          <label>Fecha desde:</label>
+          <input type="date" id="cs-from-NIC" value="2026-06-01">
+          <label>Fecha hasta:</label>
+          <input type="date" id="cs-to-NIC" value="2026-06-17">
+        </div>
+        <div class="cs-row">
+          <label>ID Piloto (opcional):</label>
+          <input type="text" id="cs-driver-NIC" placeholder="24 hex chars del driver_id" maxlength="24" style="font-family:monospace;font-size:11px;flex:1">
+          <button class="btn-search" onclick="buscarConsultaServicios('NIC')">🔍 Buscar</button>
+          <button class="btn-excel" onclick="exportarConsultaServicios('NIC')">⬇ Excel</button>
+        </div>
+      </div>
+      <div id="cs-status-NIC" style="display:none;margin-top:10px;padding:8px 12px;border-radius:6px;font-size:12px"></div>
+      <div class="table-wrap" style="max-height:480px;overflow-y:auto;margin-top:10px;" id="cs-tbl-NIC"></div>
+    </div>
+
+    <!-- v3.3.109: Auditor TyC en NIC -->
+    <div class="tab-panel" id="NIC-tyc">
+      <div class="tyc-form">
+        <div class="cs-row">
+          <label>URL del PDF:</label>
+          <input type="text" id="tyc-url-NIC" placeholder="https://static.picap.co/campaigns/.../TyC_...pdf" style="font-family:monospace;font-size:11px;flex:1">
+          <button class="btn-search" onclick="cargarTyC('NIC')">📥 Cargar TyC</button>
+        </div>
+        <div class="cs-row">
+          <label>ID Piloto:</label>
+          <input type="text" id="tyc-driver-NIC" placeholder="24 hex chars del driver_id" maxlength="24" style="font-family:monospace;font-size:11px;flex:1">
+          <button class="btn-search" onclick="auditarTyC('NIC')" id="tyc-btn-audit-NIC" disabled>⚖️ Auditar piloto</button>
+        </div>
+        <div class="cs-row" title="Si lo dejas vacío, el backend busca la familia de campañas automáticamente por nombre del TyC.">
+          <label>ID Campaña (override, opcional):</label>
+          <input type="text" id="tyc-campaign-override-NIC" placeholder="hex 24 chars o slug" style="font-family:monospace;font-size:11px;flex:1">
+        </div>
+        <details style="margin-top:8px">
+          <summary style="cursor:pointer;font-size:11px;color:var(--text-muted)">¿No puedes descargar el PDF? (CORS) — pegar texto manualmente</summary>
+          <textarea id="tyc-text-NIC" placeholder="Pega aquí el texto del TyC del PDF..." rows="8"
+            style="width:100%;margin-top:6px;font-family:monospace;font-size:11px;padding:8px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text)"></textarea>
+          <button class="btn-search" onclick="parsearTextoTyC('NIC')" style="margin-top:6px">🔍 Parsear texto</button>
+        </details>
+      </div>
+      <div id="tyc-status-NIC" style="display:none;margin-top:10px;padding:8px 12px;border-radius:6px;font-size:12px"></div>
+      <div id="tyc-reglas-NIC" style="margin-top:12px"></div>
+      <div id="tyc-veredicto-NIC" style="margin-top:12px"></div>
+    </div>
+  </div>
+  </div><!-- /card-body NIC -->
+</div><!-- /Nicaragua -->
+
+</div><!-- /countries-grid -->
+</main>
+
+<!-- ══ COUNTRY MODAL ════════════════════════════════════════════════ -->
+<div id="modal-overlay" class="modal-overlay" onclick="handleModalClick(event)">
+  <div id="modal-box" class="modal-box">
+    <div class="modal-hdr">
+      <img id="modal-flag-img" class="modal-flag-img" src="" alt="">
+      <div class="modal-hdr-text">
+        <div id="modal-cntry-nm" class="modal-cntry-nm"></div>
+        <div id="modal-cntry-cur" class="modal-cntry-cur"></div>
+      </div>
+      <button class="modal-close-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div id="modal-body-wrap" class="modal-body-wrap"></div>
+  </div>
+</div>
+
+<!-- ══ JAVASCRIPT ════════════════════════════════════════════════════ -->
+<script src="/jobs_entre_pods.js"></script>
+<script>
+/* ── API CONFIG ──────────────────────────────────────────────── */
+// v3.3.61: API_BASE='' = mismo dominio del portal Picap (monitoring.picap.io)
+// AUTH_TOKEN lee el token de sesión del portal (clave 'picap_token' en localStorage).
+const API_BASE  = '';
+const AUTH_TOKEN = () => localStorage.getItem('picap_token')
+                      || sessionStorage.getItem('picap_token')
+                      || localStorage.getItem('auth_token')
+                      || sessionStorage.getItem('auth_token')
+                      || '';
+
+/* ── DATA (se llenará desde CH vía API; mientras, vacío) ─────── */
+const DATA = {
+  COL:{
+    kpi:{total_txs:1284,total_valor:28750000,total_pilots:847,affected_zero:34,fraud_pilots:127,fraud_services:318},
+    currency:'COP',
+    cities:[
+      {ciudad:'Bogotá',campanas:534,valor:12200000,pilotos:392},
+      {ciudad:'Medellín',campanas:312,valor:8400000,pilotos:241},
+      {ciudad:'Cali',campanas:198,valor:4500000,pilotos:138},
+      {ciudad:'Barranquilla',campanas:134,valor:2780000,pilotos:98},
+      {ciudad:'Bucaramanga',campanas:106,valor:1870000,pilotos:72},
+    ],
+    top_pilots:[
+      {rank:4,id:'5dd7c81bf72629001512d773',nombre:'Angel Arturo Hernandez Sanchez',campanas:4,valor:30500,ultimo:'2026-06-06'},
+      {rank:2,id:'61bc9d4bd6e38701bba460c9',nombre:'Jhon Sebastian Bernal Torres',campanas:7,valor:170000,ultimo:'2026-06-06'},
+      {rank:1,id:'59f15424fd81a300184b154a',nombre:'Laura Daniela Guacaneme Lugo',campanas:5,valor:290000,ultimo:'2026-06-06'},
+      {rank:6,id:'62e406715d8404001b33dade',nombre:'Jorge Andres Velandia Cristancho',campanas:1,valor:10000,ultimo:'2026-06-06'},
+      {rank:7,id:'687e8b5fc5b4e09d46d4f099',nombre:'Cristián Javier Martinez Contreras',campanas:1,valor:10000,ultimo:'2026-06-06'},
+      {rank:3,id:'63a9d95870c67e001e681fdb',nombre:'Carlos Alfredo Marin Trujillo',campanas:5,valor:41000,ultimo:'2026-06-06'},
+      {rank:9,id:'5875181c0842ee0004d854ca',nombre:'Freddy Merchan Achury',campanas:1,valor:2000,ultimo:'2026-06-11'},
+      {rank:8,id:'632b03129e0c142aaf49099a',nombre:'Jesus Alejandro Luces',campanas:1,valor:6000,ultimo:'2026-06-11'},
+      {rank:5,id:'63f78f79a7bf5500401143a9',nombre:'Luis Miguel Mariño Silva',campanas:2,valor:20000,ultimo:'2026-06-06'},
+      {rank:10,id:'5d24a3168d7fe7003eaffa36',nombre:'Ivan Andres Ariza Perea',campanas:1,valor:0,ultimo:'2026-06-06'},
+    ],
+    top_camps:[
+      {rank:1,id:'6a196edccc79d80474d1b933',nombre:'Semana del Conductor',pagos:423,valor:10575000},
+      {rank:2,id:'6a243cba677d7f15633561e4',nombre:'Bono Fidelidad Mayo',pagos:312,valor:7800000},
+      {rank:3,id:'6a243cf5677d7f15918bc7a6',nombre:'Campaña 100 Servicios',pagos:198,valor:4950000},
+      {rank:4,id:'6a196edccc79d80474d1b933',nombre:'Zona Norte Bogotá',pagos:167,valor:3340000},
+      {rank:5,id:'6a243cba677d7f15633561e4',nombre:'Bono Express Medellín',pagos:134,valor:2010000},
+      {rank:6,id:'6a243cf5677d7f15918bc7a6',nombre:'Campaña Nocturna',pagos:98,valor:1470000},
+      {rank:7,id:'6a196edccc79d80474d1b933',nombre:'Bono Nuevos Pilotos',pagos:76,valor:1140000},
+      {rank:8,id:'6a243cba677d7f15633561e4',nombre:'Campaña Fines de Semana',pagos:62,valor:930000},
+      {rank:9,id:'6a243cf5677d7f15918bc7a6',nombre:'Bono Aeropuerto El Dorado',pagos:48,valor:720000},
+      {rank:10,id:'6a196edccc79d80474d1b933',nombre:'Campaña Sur Occidente',pagos:37,valor:555000},
+    ],
+    monitoreo:[
+      {tipo:'LLEGO_AL_DESTINO',count:843,pct:65.7,badge:'b-ok'},
+      {tipo:'NO_LLEGO_AL_DESTINO',count:318,pct:24.8,badge:'b-danger'},
+      {tipo:'SIN_COORDENADAS',count:123,pct:9.6,badge:'b-gray'},
+    ],
+    trump:[
+      {tipo:'(sin alerta)',count:897,pct:69.9,badge:'b-ok'},
+      {tipo:'"fraud_booking"',count:187,pct:14.6,badge:'b-danger'},
+      {tipo:'"low_rating_booking"',count:124,pct:9.7,badge:'b-warn'},
+      {tipo:'"same_device"',count:76,pct:5.9,badge:'b-danger'},
+    ],
+    seg:[
+      {fecha_tx:'2026-06-06 06:35:54',driver_id:'5dd7c81bf72629001512d773',nombre:'Angel Arturo Hernandez Sanchez',id_camp:'6a196edccc79d80474d1b933',nombre_camp:'Escalón 6 REVENUE-MAX May29-Jun5 · Recuperación 8 días (single-payout cumulativo) día May 29',servicios:45,valor:10000,tyc:'https://static.picap.co/campaigns/2026-05-29/TyC_revmax_combined_tiersAE_2026-05-29_2026-06-05.pdf',monitoreo:'LLEGO_AL_DESTINO',trump:'(sin alerta)',fraude:false},
+      {fecha_tx:'2026-06-06 11:35:00',driver_id:'61bc9d4bd6e38701bba460c9',nombre:'Jhon Sebastian Bernal Torres',id_camp:'6a196edccc79d80474d1b933',nombre_camp:'Escalón 6 REVENUE-MAX May29-Jun5 · Recuperación 8 días (single-payout cumulativo) día May 29',servicios:38,valor:25000,tyc:'https://static.picap.co/campaigns/2026-05-29/TyC_revmax_combined_tiersAE_2026-05-29_2026-06-05.pdf',monitoreo:'LLEGO_AL_DESTINO',trump:'(sin alerta)',fraude:false},
+      {fecha_tx:'2026-06-06 06:46:00',driver_id:'59f15424fd81a300184b154a',nombre:'Laura Daniela Guacaneme Lugo',id_camp:'6a243cba677d7f15633561e4',nombre_camp:'Bono Fidelidad Mayo',servicios:12,valor:50000,tyc:'5 servicios + rating 4.8',monitoreo:'NO_LLEGO_AL_DESTINO',trump:'"fraud_booking"',fraude:true},
+      {fecha_tx:'2026-06-06 09:15:00',driver_id:'62e406715d8404001b33dade',nombre:'Jorge Andres Velandia Cristancho',id_camp:'6a243cf5677d7f15918bc7a6',nombre_camp:'Campaña 100 Servicios',servicios:28,valor:30000,tyc:'100 servicios acumulados',monitoreo:'LLEGO_AL_DESTINO',trump:'(sin alerta)',fraude:false},
+      {fecha_tx:'2026-06-06 08:00:00',driver_id:'687e8b5fc5b4e09d46d4f099',nombre:'Cristián Javier Martinez Contreras',id_camp:'6a243cba677d7f15633561e4',nombre_camp:'Bono Fidelidad Mayo',servicios:25,valor:50000,tyc:'5 servicios + rating 4.8',monitoreo:'NO_LLEGO_AL_DESTINO',trump:'"same_device"',fraude:true},
+      {fecha_tx:'2026-05-30 16:45:00',driver_id:'63a9d95870c67e001e681fdb',nombre:'Carlos Alfredo Marin Trujillo',id_camp:'6a196edccc79d80474d1b933',nombre_camp:'Escalón 6 REVENUE-MAX May29-Jun5 · Recuperación 8 días (single-payout cumulativo) día May 29',servicios:22,valor:25000,tyc:'https://static.picap.co/campaigns/2026-05-29/TyC_revmax_combined_tiersAE_2026-05-29_2026-06-05.pdf',monitoreo:'LLEGO_AL_DESTINO',trump:'(sin alerta)',fraude:false},
+      {fecha_tx:'2026-06-11 09:30:00',driver_id:'5875181c0842ee0004d854ca',nombre:'Freddy Merchan Achury',id_camp:'6a196edccc79d80474d1b933',nombre_camp:'Escalón 6 REVENUE-MAX May29-Jun5 · Recuperación 8 días (single-payout cumulativo) día May 29',servicios:19,valor:20000,tyc:'https://static.picap.co/campaigns/2026-05-29/TyC_revmax_combined_tiersAE_2026-05-29_2026-06-05.pdf',monitoreo:'SIN_COORDENADAS',trump:'"low_rating_booking"',fraude:true},
+      {fecha_tx:'2026-06-11 15:20:00',driver_id:'632b03129e0c142aaf49099a',nombre:'Jesus Alejandro Luces',id_camp:'6a196edccc79d80474d1b933',nombre_camp:'Escalón 6 REVENUE-MAX May29-Jun5 · Recuperación 8 días (single-payout cumulativo) día May 29',servicios:17,valor:25000,tyc:'https://static.picap.co/campaigns/2026-05-29/TyC_revmax_combined_tiersAE_2026-05-29_2026-06-05.pdf',monitoreo:'LLEGO_AL_DESTINO',trump:'(sin alerta)',fraude:false},
+      {fecha_tx:'2026-05-15 13:10:00',driver_id:'63f78f79a7bf5500401143a9',nombre:'Luis Miguel Mariño Silva',id_camp:'6a243cba677d7f15633561e4',nombre_camp:'Bono Express Medellín',servicios:15,valor:15000,tyc:'8 servicios express',monitoreo:'NO_LLEGO_AL_DESTINO',trump:'"fraud_booking"',fraude:true},
+      {fecha_tx:'2026-04-20 10:05:00',driver_id:'5d24a3168d7fe7003eaffa36',nombre:'Ivan Andres Ariza Perea',id_camp:'6a243cf5677d7f15918bc7a6',nombre_camp:'Campaña 100 Servicios',servicios:13,valor:30000,tyc:'100 servicios acumulados',monitoreo:'LLEGO_AL_DESTINO',trump:'(sin alerta)',fraude:false},
+      {fecha_tx:'2026-06-06 06:46:36',driver_id:'5a4d442c9ec1ed000cd1a17d',nombre:'Joan Camilo Ramos Cruz',id_camp:'6a196edccc79d80474d1b933',nombre_camp:'Escalón 40 REVENUE-MAX May29-Jun5 · Recuperación 8 días (single-payout cumulativo) día May 29',servicios:92,valor:200000,tyc:'https://static.picap.co/campaigns/2026-05-29/TyC_revmax_combined_tiersAE_2026-05-29_2026-06-05.pdf',monitoreo:'LLEGO_AL_DESTINO',trump:'(sin alerta)',fraude:false},
+    ],
+    det:[
+      {id_booking:'65b4e2d1a9f8c07b23451f01',aceptado:'2026-06-05 09:15:32',conductor_llego:'2026-06-05 09:22:15',finalizado:'2026-06-05 09:48:07',fecha:'2026-06-05',driver_name:'Angel Arturo Hernandez Sanchez',passenger_name:'María López',driver_id:'5dd7c81bf72629001512d773',passenger_id:'6a4f2c91e305b71f34872e01',company_name:'',country_name:'Colombia',city_name:'Bogotá',imei_driver:'352891001234567',imei_passenger:'864691023456789',status_carrera:'Finalizado Por Conductor',id_campana:'6a196edccc79d80474d1b933',nombre_campana:'Escalón 6 REVENUE-MAX May29-Jun5 · Recuperación 8 días (single-payout cumulativo) día May 29',fecha_bono:'2026-06-06 06:35:54',valor_campana:10000,tyc:'https://static.picap.co/campaigns/2026-05-29/TyC_revmax_combined_tiersAE_2026-05-29_2026-06-05.pdf',revision_imei:'OK',id_tx:'6a24061ac5484e8e84dee032',valor:24457,fraud_suspect:false,reason_text:'',regla_distancia:'LLEGO_AL_DESTINO',service_type:'Mototaxi'},
+      {id_booking:'65b4e2d1a9f8c07b23451f02',aceptado:'2026-06-05 10:30:00',conductor_llego:'2026-06-05 10:38:20',finalizado:'2026-06-05 11:05:45',fecha:'2026-06-05',driver_name:'Jhon Sebastian Bernal Torres',passenger_name:'Pedro Ruiz',driver_id:'61bc9d4bd6e38701bba460c9',passenger_id:'6a4f2c91e305b71f34872e02',company_name:'',country_name:'Colombia',city_name:'Medellín',imei_driver:'352891009876543',imei_passenger:'864691034567891',status_carrera:'Finalizado Por Conductor',id_campana:'6a196edccc79d80474d1b933',nombre_campana:'Escalón 6 REVENUE-MAX May29-Jun5 · Recuperación 8 días (single-payout cumulativo) día May 29',fecha_bono:'2026-06-06 11:35:00',valor_campana:25000,tyc:'https://static.picap.co/campaigns/2026-05-29/TyC_revmax_combined_tiersAE_2026-05-29_2026-06-05.pdf',revision_imei:'OK',id_tx:'6a24082dc5484e8e84dee17f',valor:9800,fraud_suspect:false,reason_text:'',regla_distancia:'LLEGO_AL_DESTINO',service_type:'Mototaxi'},
+      {id_booking:'65b4e2d1a9f8c07b23451f03',aceptado:'2026-06-05 14:20:10',conductor_llego:'2026-06-05 14:31:50',finalizado:'2026-06-05 14:35:12',fecha:'2026-06-05',driver_name:'Laura Daniela Guacaneme Lugo',passenger_name:'Laura Jiménez',driver_id:'59f15424fd81a300184b154a',passenger_id:'6a4f2c91e305b71f34872e03',company_name:'',country_name:'Colombia',city_name:'Cali',imei_driver:'352891005544332',imei_passenger:'864691056789012',status_carrera:'Finalizado Por Conductor',id_campana:'6a243cba677d7f15633561e4',nombre_campana:'Bono Fidelidad Mayo',fecha_bono:'2026-06-06 06:46:00',valor_campana:50000,tyc:'5 servicios + rating 4.8',revision_imei:'Mismo IMEI entre usuarios',id_tx:'6a240875c5484e8e84dee19b',valor:7200,fraud_suspect:true,reason_text:'"fraud_booking"',regla_distancia:'NO_LLEGO_AL_DESTINO',service_type:'Mototaxi'},
+      {id_booking:'65b4e2d1a9f8c07b23451f04',aceptado:'2026-06-05 08:45:33',conductor_llego:'2026-06-05 08:54:17',finalizado:'2026-06-05 09:22:40',fecha:'2026-06-05',driver_name:'Jorge Andres Velandia Cristancho',passenger_name:'Sofía Díaz',driver_id:'62e406715d8404001b33dade',passenger_id:'6a4f2c91e305b71f34872e04',company_name:'LogiCargo S.A.S.',country_name:'Colombia',city_name:'Barranquilla',imei_driver:'352891007788996',imei_passenger:'864691078901234',status_carrera:'Finalizado Por Conductor',id_campana:'6a243cf5677d7f15918bc7a6',nombre_campana:'Campaña 100 Servicios',fecha_bono:'2026-06-06 09:15:00',valor_campana:30000,tyc:'100 servicios acumulados',revision_imei:'OK',id_tx:'6a2405b3c5484e8e84dedfce',valor:14300,fraud_suspect:false,reason_text:'',regla_distancia:'LLEGO_AL_DESTINO',service_type:'Mensajería'},
+      {id_booking:'65b4e2d1a9f8c07b23451f05',aceptado:'2026-06-05 17:10:05',conductor_llego:'2026-06-05 17:22:48',finalizado:'2026-06-05 17:26:03',fecha:'2026-06-05',driver_name:'Cristián Javier Martinez Contreras',passenger_name:'Roberto Castro',driver_id:'687e8b5fc5b4e09d46d4f099',passenger_id:'6a4f2c91e305b71f34872e05',company_name:'',country_name:'Colombia',city_name:'Bogotá',imei_driver:'352891003322110',imei_passenger:'352891003322110',status_carrera:'Finalizado Por Conductor',id_campana:'6a243cba677d7f15633561e4',nombre_campana:'Bono Fidelidad Mayo',fecha_bono:'2026-06-06 08:00:00',valor_campana:50000,tyc:'5 servicios + rating 4.8',revision_imei:'Mismo IMEI entre usuarios',id_tx:'6a2405e5c5484e8e84dee003',valor:5600,fraud_suspect:true,reason_text:'"same_device"',regla_distancia:'NO_LLEGO_AL_DESTINO',service_type:'Mototaxi'},
+      {id_booking:'65b4e2d1a9f8c07b23451f06',aceptado:'2026-05-29 06:35:22',conductor_llego:'2026-05-29 06:44:11',finalizado:'2026-05-29 07:10:58',fecha:'2026-05-29',driver_name:'Carlos Alfredo Marin Trujillo',passenger_name:'Ana Morales',driver_id:'63a9d95870c67e001e681fdb',passenger_id:'6a4f2c91e305b71f34872e06',company_name:'',country_name:'Colombia',city_name:'Bucaramanga',imei_driver:'352891001122334',imei_passenger:'864691090123456',status_carrera:'Finalizado Por Conductor',id_campana:'6a196edccc79d80474d1b933',nombre_campana:'Escalón 6 REVENUE-MAX May29-Jun5 · Recuperación 8 días (single-payout cumulativo) día May 29',fecha_bono:'2026-05-30 16:45:00',valor_campana:25000,tyc:'https://static.picap.co/campaigns/2026-05-29/TyC_revmax_combined_tiersAE_2026-05-29_2026-06-05.pdf',revision_imei:'OK',id_tx:'6a24058cc5484e8e84dedfa8',valor:11100,fraud_suspect:false,reason_text:'',regla_distancia:'LLEGO_AL_DESTINO',service_type:'Mototaxi'},
+      {id_booking:'65b4e2d1a9f8c07b23451f07',aceptado:'2026-06-06 19:55:44',conductor_llego:'2026-06-06 20:05:30',finalizado:'2026-06-06 20:08:15',fecha:'2026-06-06',driver_name:'Freddy Merchan Achury',passenger_name:'Carlos Vidal',driver_id:'5875181c0842ee0004d854ca',passenger_id:'6a4f2c91e305b71f34872e07',company_name:'',country_name:'Colombia',city_name:'Bogotá',imei_driver:'352891006655443',imei_passenger:'864691012345678',status_carrera:'Finalizado Por Conductor',id_campana:'6a196edccc79d80474d1b933',nombre_campana:'Escalón 6 REVENUE-MAX May29-Jun5 · Recuperación 8 días (single-payout cumulativo) día May 29',fecha_bono:'2026-06-11 09:30:00',valor_campana:20000,tyc:'https://static.picap.co/campaigns/2026-05-29/TyC_revmax_combined_tiersAE_2026-05-29_2026-06-05.pdf',revision_imei:'IMEI con dos o más cuentas',id_tx:'6a2aadc247b42a68fea77e3b',valor:8900,fraud_suspect:true,reason_text:'"low_rating_booking"',regla_distancia:'SIN_COORDENADAS',service_type:'Mototaxi'},
+      {id_booking:'65b4e2d1a9f8c07b23451f08',aceptado:'2026-06-05 11:20:15',conductor_llego:'2026-06-05 11:29:40',finalizado:'2026-06-05 11:58:22',fecha:'2026-06-05',driver_name:'Jesus Alejandro Luces',passenger_name:'Elena Bermúdez',driver_id:'632b03129e0c142aaf49099a',passenger_id:'6a4f2c91e305b71f34872e08',company_name:'',country_name:'Colombia',city_name:'Medellín',imei_driver:'352891008877665',imei_passenger:'864691034512345',status_carrera:'Finalizado Por Conductor',id_campana:'6a196edccc79d80474d1b933',nombre_campana:'Escalón 6 REVENUE-MAX May29-Jun5 · Recuperación 8 días (single-payout cumulativo) día May 29',fecha_bono:'2026-06-11 15:20:00',valor_campana:25000,tyc:'https://static.picap.co/campaigns/2026-05-29/TyC_revmax_combined_tiersAE_2026-05-29_2026-06-05.pdf',revision_imei:'OK',id_tx:'6a2aae57bb17de46547454b5',valor:13400,fraud_suspect:false,reason_text:'',regla_distancia:'LLEGO_AL_DESTINO',service_type:'Mototaxi'},
+      {id_booking:'65b4e2d1a9f8c07b23451f09',aceptado:'2026-05-14 15:40:55',conductor_llego:'2026-05-14 15:52:20',finalizado:'2026-05-14 15:55:48',fecha:'2026-05-14',driver_name:'Luis Miguel Mariño Silva',passenger_name:'Felipe Rueda',driver_id:'63f78f79a7bf5500401143a9',passenger_id:'6a4f2c91e305b71f34872e09',company_name:'',country_name:'Colombia',city_name:'Cali',imei_driver:'352891004433221',imei_passenger:'864691056701234',status_carrera:'Finalizado Por Conductor',id_campana:'6a243cba677d7f15633561e4',nombre_campana:'Bono Express Medellín',fecha_bono:'2026-05-15 13:10:00',valor_campana:15000,tyc:'8 servicios express',revision_imei:'OK',id_tx:'6a2406f0c5484e8e84dee0e2',valor:6700,fraud_suspect:true,reason_text:'"fraud_booking"',regla_distancia:'NO_LLEGO_AL_DESTINO',service_type:'Mototaxi'},
+      {id_booking:'65b4e2d1a9f8c07b23451f0a',aceptado:'2026-04-19 08:10:30',conductor_llego:'2026-04-19 08:20:15',finalizado:'2026-04-19 08:48:50',fecha:'2026-04-19',driver_name:'Ivan Andres Ariza Perea',passenger_name:'Sandra Ospina',driver_id:'5d24a3168d7fe7003eaffa36',passenger_id:'6a4f2c91e305b71f34872e0a',company_name:'MiPymes Express',country_name:'Colombia',city_name:'Bogotá',imei_driver:'352891002211009',imei_passenger:'864691078912345',status_carrera:'Finalizado Por Conductor',id_campana:'6a243cf5677d7f15918bc7a6',nombre_campana:'Campaña 100 Servicios',fecha_bono:'2026-04-20 10:05:00',valor_campana:30000,tyc:'100 servicios acumulados',revision_imei:'OK',id_tx:'6a2408f5c5484e8e84dee200',valor:16200,fraud_suspect:false,reason_text:'',regla_distancia:'LLEGO_AL_DESTINO',service_type:'Mensajería'},
+      {id_booking:'—',aceptado:'—',conductor_llego:'—',finalizado:'—',fecha:'2026-06-06',driver_name:'Joan Camilo Ramos Cruz',passenger_name:'—',driver_id:'5a4d442c9ec1ed000cd1a17d',passenger_id:'—',company_name:'',country_name:'Colombia',city_name:'Bogotá',imei_driver:'—',imei_passenger:'—',status_carrera:'Sin carrera asociada',id_campana:'6a196edccc79d80474d1b933',nombre_campana:'Escalón 40 REVENUE-MAX May29-Jun5 · Recuperación 8 días (single-payout cumulativo) día May 29',fecha_bono:'2026-06-06 06:46:36',valor_campana:200000,tyc:'https://static.picap.co/campaigns/2026-05-29/TyC_revmax_combined_tiersAE_2026-05-29_2026-06-05.pdf',revision_imei:'—',id_tx:'6a24089cc5484e8e84dee1b3',valor:0,fraud_suspect:false,reason_text:'',regla_distancia:'LLEGO_AL_DESTINO',service_type:'Mototaxi'},
+    ],
+  },
+  MEX:{
+    kpi:{total_txs:892,total_valor:1344800,total_pilots:598,affected_zero:22,fraud_pilots:89,fraud_services:201},
+    currency:'MXN',
+    cities:[
+      {ciudad:'CDMX',campanas:412,valor:660000,pilotos:278},
+      {ciudad:'Guadalajara',campanas:234,valor:371000,pilotos:159},
+      {ciudad:'Monterrey',campanas:156,valor:235000,pilotos:108},
+      {ciudad:'Puebla',campanas:90,valor:78000,pilotos:53},
+    ],
+    top_pilots:[
+      {rank:4,id:'6597a129aa89b20032995b33',nombre:'Héctor Barrientos Hernandez',campanas:2,valor:300,ultimo:'2025-12-01'},
+      {rank:3,id:'5f523b7035e33a008d20f7aa',nombre:'Antonio Casas Alcantara',campanas:24,valor:5050,ultimo:'2025-12-01'},
+      {rank:1,id:'67da2d3d797447b7b44814a7',nombre:'Miguel Angel Reyes Cruz',campanas:140,valor:23252,ultimo:'2025-12-01'},
+      {rank:5,id:'67549b0fc2a809551c1984d1',nombre:'Yovani Pineda Gonzalez',campanas:1,valor:0,ultimo:'2025-12-01'},
+      {rank:2,id:'6655f3396fbef30035683ef3',nombre:'Luis Enrique Lopez Rosales',campanas:97,valor:20470,ultimo:'2025-12-01'},
+    ],
+    top_camps:[
+      {rank:1,id:'6904ccbb84d03b0025f5f23c',nombre:'Pi-Bono MX: 8 serv./día 300 MXN',pagos:345,valor:552000},
+      {rank:2,id:'63c5a3e2b8f7d06c12345e0c',nombre:'Bono Guadalajara',pagos:228,valor:341000},
+      {rank:3,id:'63c5a3e2b8f7d06c12345e0d',nombre:'Moto Express Norte',pagos:187,valor:281000},
+      {rank:4,id:'63c5a3e2b8f7d06c12345e0e',nombre:'Fin de Semana Puebla',pagos:132,valor:171000},
+    ],
+    monitoreo:[{tipo:'LLEGO_AL_DESTINO',count:621,pct:69.6,badge:'b-ok'},{tipo:'NO_LLEGO_AL_DESTINO',count:201,pct:22.5,badge:'b-danger'},{tipo:'SIN_COORDENADAS',count:70,pct:7.8,badge:'b-gray'}],
+    trump:[{tipo:'(sin alerta)',count:648,pct:72.6,badge:'b-ok'},{tipo:'"fraud_booking"',count:143,pct:16.0,badge:'b-danger'},{tipo:'"low_rating_booking"',count:101,pct:11.3,badge:'b-warn'}],
+    seg:[
+      {fecha_tx:'2026-06-10 09:00:00',driver_id:'6597a129aa89b20032995b33',nombre:'Héctor Barrientos Hernandez',id_camp:'6904ccbb84d03b0025f5f23c',nombre_camp:'Pi-Bono MX: 8 serv./día 300 MXN',servicios:42,valor:1500,tyc:'15 servicios CDMX',monitoreo:'LLEGO_AL_DESTINO',trump:'(sin alerta)',fraude:false},
+      {fecha_tx:'2026-06-09 11:30:00',driver_id:'5f523b7035e33a008d20f7aa',nombre:'Antonio Casas Alcantara',id_camp:'6904ccbb84d03b0025f5f23c',nombre_camp:'Pi-Bono MX: 8 serv./día 300 MXN',servicios:35,valor:1500,tyc:'20 servicios GDL',monitoreo:'NO_LLEGO_AL_DESTINO',trump:'"fraud_booking"',fraude:true},
+      {fecha_tx:'2026-06-08 14:15:00',driver_id:'67da2d3d797447b7b44814a7',nombre:'Miguel Angel Reyes Cruz',id_camp:'6904ccbb84d03b0025f5f23c',nombre_camp:'Pi-Bono MX: 8 serv./día 300 MXN',servicios:29,valor:1500,tyc:'12 servicios express',monitoreo:'LLEGO_AL_DESTINO',trump:'(sin alerta)',fraude:false},
+    ],
+    det:[
+      {id_booking:'65b4e2d1a9f8c07b23451f0b',aceptado:'2026-06-10 08:00:00',conductor_llego:'2026-06-10 08:10:00',finalizado:'2026-06-10 08:35:00',fecha:'2026-06-10',driver_name:'Héctor Barrientos Hernandez',passenger_name:'Jorge Medina',driver_id:'6597a129aa89b20032995b33',passenger_id:'6a4f2c91e305b71f34872e0b',company_name:'',country_name:'México',city_name:'CDMX',imei_driver:'350001112223334',imei_passenger:'860001112223334',status_carrera:'Finalizado Por Conductor',id_campana:'6904ccbb84d03b0025f5f23c',nombre_campana:'Pi-Bono MX: 8 serv./día 300 MXN',fecha_bono:'2026-06-10 09:00:00',valor_campana:1500,tyc:'15 servicios CDMX',revision_imei:'OK',id_tx:'692d9afab8142727aeca6c79',valor:1200,fraud_suspect:false,reason_text:'',regla_distancia:'LLEGO_AL_DESTINO',service_type:'Mototaxi'},
+      {id_booking:'65b4e2d1a9f8c07b23451f0c',aceptado:'2026-06-09 10:20:00',conductor_llego:'2026-06-09 10:32:00',finalizado:'2026-06-09 10:36:00',fecha:'2026-06-09',driver_name:'Antonio Casas Alcantara',passenger_name:'Luis Pacheco',driver_id:'5f523b7035e33a008d20f7aa',passenger_id:'6a4f2c91e305b71f34872e0c',company_name:'',country_name:'México',city_name:'Guadalajara',imei_driver:'350001115556667',imei_passenger:'860001115556667',status_carrera:'Finalizado Por Conductor',id_campana:'6904ccbb84d03b0025f5f23c',nombre_campana:'Pi-Bono MX: 8 serv./día 300 MXN',fecha_bono:'2026-06-09 11:30:00',valor_campana:1500,tyc:'20 servicios GDL',revision_imei:'Mismo IMEI entre usuarios',id_tx:'692d9af6b8142727aeca6c77',valor:980,fraud_suspect:true,reason_text:'"fraud_booking"',regla_distancia:'NO_LLEGO_AL_DESTINO',service_type:'Mototaxi'},
+    ],
+  },
+  NIC:{
+    kpi:{total_txs:347,total_valor:1734000,total_pilots:218,affected_zero:12,fraud_pilots:43,fraud_services:98},
+    currency:'NIO',
+    cities:[
+      {ciudad:'Managua',campanas:198,valor:990000,pilotos:124},
+      {ciudad:'León',campanas:87,valor:435000,pilotos:54},
+      {ciudad:'Masaya',campanas:62,valor:309000,pilotos:40},
+    ],
+    top_pilots:[
+      {rank:2,id:'698fe5fa649ee38a0326dae9',nombre:'Carlos Jose Sandoval Castañeda',campanas:1,valor:7,ultimo:'2026-04-17'},
+      {rank:1,id:'691a83c8895bf0abe2875008',nombre:'Luis Enrique Cardenas Centeno',campanas:2,valor:14,ultimo:'2026-04-17'},
+      {rank:3,id:'698d2ce3174edc122e0066a5',nombre:'Juan Carlos Arias Rodriguez',campanas:1,valor:7,ultimo:'2026-04-17'},
+    ],
+    top_camps:[
+      {rank:1,id:'69d91bf1ad2b410032737526',nombre:'Pi-Bono NI: viaje #5 = +7 NIO/día',pagos:189,valor:945000},
+      {rank:2,id:'69d91bb0ad2b410032736fb2',nombre:'Pi-Bono NI: viaje #3 = +5 NIO/día',pagos:98,valor:490000},
+      {rank:3,id:'63c5a3e2b8f7d06c12345e11',nombre:'Express Masaya',pagos:60,valor:299000},
+    ],
+    monitoreo:[{tipo:'LLEGO_AL_DESTINO',count:241,pct:69.5,badge:'b-ok'},{tipo:'NO_LLEGO_AL_DESTINO',count:98,pct:28.2,badge:'b-danger'},{tipo:'SIN_COORDENADAS',count:8,pct:2.3,badge:'b-gray'}],
+    trump:[{tipo:'(sin alerta)',count:257,pct:74.1,badge:'b-ok'},{tipo:'"fraud_booking"',count:58,pct:16.7,badge:'b-danger'},{tipo:'"low_rating_booking"',count:32,pct:9.2,badge:'b-warn'}],
+    seg:[
+      {fecha_tx:'2026-06-10 08:00:00',driver_id:'698fe5fa649ee38a0326dae9',nombre:'Carlos Jose Sandoval Castañeda',id_camp:'69d91bf1ad2b410032737526',nombre_camp:'Pi-Bono NI: viaje #5 = +7 NIO/día',servicios:28,valor:5000,tyc:'12 servicios zona central',monitoreo:'LLEGO_AL_DESTINO',trump:'(sin alerta)',fraude:false},
+      {fecha_tx:'2026-06-08 12:00:00',driver_id:'691a83c8895bf0abe2875008',nombre:'Luis Enrique Cardenas Centeno',id_camp:'69d91bb0ad2b410032736fb2',nombre_camp:'Pi-Bono NI: viaje #3 = +5 NIO/día',servicios:22,valor:5000,tyc:'10 servicios León',monitoreo:'NO_LLEGO_AL_DESTINO',trump:'"fraud_booking"',fraude:true},
+    ],
+    det:[
+      {id_booking:'65b4e2d1a9f8c07b23451f0d',aceptado:'2026-06-10 07:30:00',conductor_llego:'2026-06-10 07:41:00',finalizado:'2026-06-10 08:05:00',fecha:'2026-06-10',driver_name:'Carlos Jose Sandoval Castañeda',passenger_name:'Ana Sandoval',driver_id:'698fe5fa649ee38a0326dae9',passenger_id:'6a4f2c91e305b71f34872e0d',company_name:'',country_name:'Nicaragua',city_name:'Managua',imei_driver:'340001112223334',imei_passenger:'840001112223334',status_carrera:'Finalizado Por Conductor',id_campana:'69d91bf1ad2b410032737526',nombre_campana:'Pi-Bono NI: viaje #5 = +7 NIO/día',fecha_bono:'2026-06-10 08:00:00',valor_campana:5000,tyc:'12 servicios zona central',revision_imei:'OK',id_tx:'69e252e49aa2c78d6dcd93e8',valor:3500,fraud_suspect:false,reason_text:'',regla_distancia:'LLEGO_AL_DESTINO',service_type:'Mototaxi'},
+    ],
+  }
+};
+
+/* ── FRAUD FILTER STATE ──────────────────────────────────────── */
+const fraudFilter = {COL:false, MEX:false, NIC:false};
+const ceroFilter  = {COL:false, MEX:false, NIC:false};
+
+/* ── HELPERS ─────────────────────────────────────────────────── */
+function fmt(n, curr){
+  const s=new Intl.NumberFormat('es-CO',{maximumFractionDigits:0}).format(Math.abs(n));
+  return (curr||'')+(curr?' ':'')+s;
+}
+function pct(n){return n.toFixed(1)+'%';}
+function badge(cls,txt){return `<span class="badge ${cls}">${txt}</span>`;}
+function monitoreo_badge(v){
+  if(v==='LLEGO_AL_DESTINO') return badge('b-ok','✅ Llegó');
+  if(v==='NO_LLEGO_AL_DESTINO') return badge('b-danger','❌ No llegó');
+  return badge('b-gray','⚪ Sin coord.');
+}
+function trump_badge(v){
+  if(!v||v==='(sin alerta)') return badge('b-ok','OK');
+  if(v.includes('fraud')) return badge('b-danger',v);
+  if(v.includes('rating')) return badge('b-warn',v);
+  return badge('b-purple',v);
+}
+function imei_badge(v){
+  if(v==='OK') return badge('b-ok','OK');
+  if(v.includes('Mismo')) return badge('b-danger','Mismo IMEI');
+  if(v.includes('dos')) return badge('b-warn','Multi-cuenta');
+  return badge('b-gray',v);
+}
+
+/* ── COUNTRY META ────────────────────────────────────────────── */
+const COUNTRY_META={
+  COL:{name:'Colombia',currency:'COP · Bogotá / Medellín / Cali…',flag:'https://flagcdn.com/w160/co.png'},
+  MEX:{name:'México',currency:'MXN · CDMX / Guadalajara / Monterrey…',flag:'https://flagcdn.com/w160/mx.png'},
+  NIC:{name:'Nicaragua',currency:'NIO · Managua / León / Masaya…',flag:'https://flagcdn.com/w160/ni.png'},
+};
+
+/* ── OPEN COUNTRY MODAL ──────────────────────────────────────── */
+function openCountry(code){
+  const card=document.getElementById(`card-${code}`);
+  const body=card.querySelector('.card-body');
+  const wrap=document.getElementById('modal-body-wrap');
+  const overlay=document.getElementById('modal-overlay');
+  const meta=COUNTRY_META[code];
+  // Set header
+  document.getElementById('modal-flag-img').src=meta.flag;
+  document.getElementById('modal-flag-img').alt=meta.name;
+  document.getElementById('modal-cntry-nm').textContent=meta.name;
+  document.getElementById('modal-cntry-cur').textContent=meta.currency;
+  // Move card-body into modal
+  wrap.innerHTML='';
+  wrap.appendChild(body);
+  // Show
+  overlay.dataset.country=code;
+  overlay.classList.add('active');
+  document.body.style.overflow='hidden';
+}
+
+/* ── CLOSE MODAL ─────────────────────────────────────────────── */
+function closeModal(){
+  const overlay=document.getElementById('modal-overlay');
+  const code=overlay.dataset.country;
+  if(!code) return;
+  const wrap=document.getElementById('modal-body-wrap');
+  const body=wrap.querySelector('.card-body');
+  if(body){
+    document.getElementById(`card-${code}`).appendChild(body);
+  }
+  overlay.classList.remove('active');
+  overlay.dataset.country='';
+  document.body.style.overflow='';
+}
+function handleModalClick(e){
+  if(e.target===document.getElementById('modal-overlay')) closeModal();
+}
+
+/* ── TAB SWITCH ──────────────────────────────────────────────── */
+function openTab(country, tab){
+  // v3.3.90: incluir 'cs' (Consulta Servicios) en el array. Antes solo conocía
+  // 3 tabs hardcoded, asi que al clickear el 4to ningun panel se activaba.
+  const TABS = ['est','seg','det','cs','tyc'];
+  document.querySelectorAll(`#tabs-${country} .tab-btn`).forEach((b,i)=>{
+    b.classList.toggle('active', TABS[i] === tab);
+  });
+  TABS.forEach(t=>{
+    const el = document.getElementById(`${country}-${t}`);
+    if (el) el.classList.toggle('active', t === tab);
+  });
+}
+
+/* ── PERIOD BUTTONS ──────────────────────────────────────────── */
+function setPeriod(country, days, btn){
+  const card=document.getElementById(`card-${country}`);
+  const wasActive=btn?.classList.contains('active');
+  card.querySelectorAll('.period-btn').forEach(b=>b.classList.remove('active'));
+  if(wasActive){ renderAll(country); return; }
+  if(btn) btn.classList.add('active');
+  if(!days) return;
+  const now=new Date();
+  const toStr=now.toISOString().slice(0,10);
+  const fromD=new Date(now); fromD.setDate(fromD.getDate()-days);
+  const fromStr=fromD.toISOString().slice(0,10);
+  ['pay','svc'].forEach(type=>{
+    const f=document.getElementById(`${type}-from-${country}`);
+    const t=document.getElementById(`${type}-to-${country}`);
+    if(f&&!f.disabled){f.value=fromStr;}
+    if(t&&!t.disabled){t.value=toStr;}
+  });
+  renderAll(country);
+}
+function setMonth(country){
+  const mSel=document.getElementById(`month-${country}`);
+  const ySel=document.getElementById(`year-${country}`);
+  if(!mSel||!ySel||!mSel.value) return;
+  const months={'Ene':1,'Feb':2,'Mar':3,'Abr':4,'May':5,'Jun':6,'Jul':7,'Ago':8,'Sep':9,'Oct':10,'Nov':11,'Dic':12};
+  const m=months[mSel.value]; if(!m) return;
+  const y=parseInt(ySel.value);
+  const pad=n=>String(n).padStart(2,'0');
+  const fromStr=`${y}-${pad(m)}-01`;
+  const lastDay=new Date(y,m,0).getDate();
+  const toStr=`${y}-${pad(m)}-${pad(lastDay)}`;
+  const card=document.getElementById(`card-${country}`);
+  card.querySelectorAll('.period-btn').forEach(b=>b.classList.remove('active'));
+  ['pay','svc'].forEach(type=>{
+    const f=document.getElementById(`${type}-from-${country}`);
+    const t=document.getElementById(`${type}-to-${country}`);
+    if(f&&!f.disabled) f.value=fromStr;
+    if(t&&!t.disabled) t.value=toStr;
+  });
+  renderAll(country);
+}
+
+/* ── TOGGLE CERO FILTER ──────────────────────────────────────── */
+function toggleCero(country){
+  ceroFilter[country]=!ceroFilter[country];
+  const btn=document.getElementById(`cero-btn-${country}`);
+  if(btn) btn.classList.toggle('danger-active',ceroFilter[country]);
+  renderSeg(country);
+}
+
+/* ── TOGGLE FRAUD FILTER ─────────────────────────────────────── */
+function toggleFraud(country){
+  fraudFilter[country]=!fraudFilter[country];
+  const btn=document.getElementById(`fraud-btn-${country}`);
+  btn.classList.toggle('danger-active',fraudFilter[country]);
+  renderSeg(country);
+}
+
+/* ── DATE FILTER TOGGLES ─────────────────────────────────────── */
+const dateFilterState={COL:{svc:true,pay:true},MEX:{svc:true,pay:true},NIC:{svc:true,pay:true}};
+function toggleDateFilter(country,type){
+  dateFilterState[country][type]=!dateFilterState[country][type];
+  const active=dateFilterState[country][type];
+  document.getElementById(`dt-${type}-${country}`).classList.toggle('active',active);
+  const ids=type==='svc'?[`svc-from-${country}`,`svc-to-${country}`]:[`pay-from-${country}`,`pay-to-${country}`];
+  ids.forEach(id=>{const el=document.getElementById(id);if(el){el.classList.toggle('dim',!active);el.disabled=!active;}});
+  renderAll(country);
+}
+
+/* ── SEARCH ──────────────────────────────────────────────────── */
+const searchState={COL:{type:'',val:''},MEX:{type:'',val:''},NIC:{type:'',val:''}};
+function searchById(country){
+  const type=document.getElementById(`id-type-${country}`)?.value||'';
+  const val=(document.getElementById(`id-val-${country}`)?.value||'').trim();
+  searchState[country]={type,val};
+  renderAll(country);
+  if(val){
+    // v3.3.113: user/booking/tx → Detallado (cada fila = 1 servicio, así se ve/cuenta
+    // cuántos servicios hizo el piloto). campaign → Seguimiento (resumen de pagos).
+    const dest=(type==='campaign')?'seg':'det';
+    const active=document.querySelector(`#card-${country} .tab-btn.active`);
+    const tab=active?.onclick?.toString().match(/'(\w+)'\)$/)?.[1];
+    if(tab==='est'||!tab) openTab(country,dest);
+  }
+}
+// v3.3.89: Submódulo "Consulta de Servicios" (tab cs).
+// Store global de los últimos resultados (para export Excel).
+window.csData = window.csData || { COL: [], MEX: [], NIC: [] };
+
+async function buscarConsultaServicios(country){
+  const desde = (document.getElementById(`cs-from-${country}`)?.value || '').trim();
+  const hasta = (document.getElementById(`cs-to-${country}`)?.value || '').trim();
+  const driverId = (document.getElementById(`cs-driver-${country}`)?.value || '').trim();
+  const statusEl = document.getElementById(`cs-status-${country}`);
+  const wrap = document.getElementById(`cs-tbl-${country}`);
+
+  const setStatus = (msg, color, bg) => {
+    statusEl.style.display = 'block';
+    statusEl.style.color = color;
+    statusEl.style.background = bg;
+    statusEl.textContent = msg;
+  };
+
+  if (!desde || !hasta) { setStatus('⚠ Selecciona fecha desde y hasta.', '#92400e', '#fef3c7'); return; }
+  if (driverId && !/^[a-fA-F0-9]{24}$/.test(driverId)) {
+    setStatus('⚠ El ID Piloto debe ser un hex de 24 caracteres.', '#92400e', '#fef3c7'); return;
+  }
+
+  setStatus('⏳ Consultando ClickHouse…', '#1e40af', '#dbeafe');
+  wrap.innerHTML = '';
+  // v3.3.114: descarta el insight de la búsqueda anterior mientras carga la nueva.
+  const staleIns = document.getElementById(`cs-insight-${country}`);
+  if (staleIns) staleIns.remove();
+  const staleBar = document.getElementById(`cs-hscroll-${country}`);
+  if (staleBar) staleBar.remove();
+
+  const hdrs = {'Content-Type': 'application/json'};
+  const tok = AUTH_TOKEN(); if(tok) hdrs['X-Token'] = tok;
+
+  const params = new URLSearchParams({ desde, hasta });
+  if (driverId) params.append('driver_id', driverId);
+
+  const url = `${API_BASE}/api/campaign_validator/servicios_piloto?${params.toString()}`;
+  console.log('[CV cs] fetching:', url);
+
+  try {
+    const r = await fetch(url, { headers: hdrs });
+    console.log('[CV cs] response status:', r.status);
+    const text = await r.text();
+    let json;
+    try { json = JSON.parse(text); }
+    catch(e){
+      const preview = text.slice(0, 200).replace(/</g, '&lt;');
+      setStatus(`❌ Respuesta no-JSON (HTTP ${r.status}). Probablemente la ruta /api/campaign_validator/servicios_piloto no está disponible (el pod del backend aún no rotó con v3.3.89). Espera 1-2 min y reintenta. Preview: ${preview}`,
+                '#991b1b', '#fee2e2');
+      return;
+    }
+    if (!json.ok) {
+      setStatus(`❌ Error (HTTP ${r.status}): ${json.error || 'desconocido'}`, '#991b1b', '#fee2e2');
+      return;
+    }
+    const rows = json.data || [];
+    csData[country] = { rows, desde, hasta, driverId };
+    setStatus(`✅ ${rows.length} servicios encontrados (${desde} → ${hasta}${driverId ? ', piloto ' + driverId : ''}).`,
+              '#065f46', '#dcfce7');
+    renderConsultaServicios(country, rows);
+  } catch (e) {
+    // v3.3.91: 'Failed to fetch' suele ser endpoint inexistente / pod sin rotar / proxy timeout.
+    const causa = (e.message === 'Failed to fetch')
+      ? 'el endpoint no respondió. Causas comunes: (1) el pod backend no rotó aún tras v3.3.89, (2) la ruta /api/campaign_validator/servicios_piloto no existe en producción, (3) timeout del proxy. Espera 1-2 min y reintenta; si persiste, pide reinicio del rollout.'
+      : e.message;
+    setStatus(`❌ ${causa} URL intentada: ${url}`, '#991b1b', '#fee2e2');
+    console.error('[CV cs] fetch error:', e);
+  }
+}
+
+// v3.3.114: escape mínimo para nombres que vienen de la BD.
+function csEsc(s){ return String(s==null?'':s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+// v3.3.114: tarjeta de insight — servicios finalizados POR DÍA y si tuvieron novedad
+// (no llegaron al destino), según el rango consultado. Se coloca ARRIBA de la tabla
+// (fuera del área con scroll) para que quede siempre visible.
+function renderConsultaServiciosInsight(country, rows){
+  const wrap = document.getElementById(`cs-tbl-${country}`);
+  const old = document.getElementById(`cs-insight-${country}`);
+  if (old) old.remove();
+  if (!wrap || !rows.length) return;
+
+  const byDay = {};
+  rows.forEach(r => {
+    const day = (r.fecha || '').slice(0,10);
+    if (!day) return;
+    if (!byDay[day]) byDay[day] = { total:0, llego:0, noLlego:0, sinCoord:0 };
+    byDay[day].total++;
+    if      (r.regla_monitoreo === 'LLEGO_AL_DESTINO')    byDay[day].llego++;
+    else if (r.regla_monitoreo === 'NO_LLEGO_AL_DESTINO') byDay[day].noLlego++;
+    else                                                  byDay[day].sinCoord++;
+  });
+  const days = Object.keys(byDay).sort();
+  if (!days.length) return;
+
+  const totServ    = rows.length;
+  const totNoLlego = days.reduce((s,d) => s + byDay[d].noLlego, 0);
+  const wd = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+
+  const cards = days.map(day => {
+    const b = byDay[day];
+    let dt; try { dt = new Date(day + 'T12:00:00'); } catch(e){ dt = null; }
+    const label = dt ? `${wd[dt.getDay()]} ${day.slice(8,10)}/${day.slice(5,7)}` : day;
+    const estado = b.noLlego > 0
+      ? `<span class="badge b-danger">⚠️ ${b.noLlego} con novedad</span>`
+      : `<span class="badge b-ok">✅ Todos OK</span>`;
+    const detalle = `✅ ${b.llego}` +
+                    (b.noLlego  ? ` · ❌ ${b.noLlego}` : '') +
+                    (b.sinCoord ? ` · ⚪ ${b.sinCoord}` : '');
+    return `<div style="flex:0 0 auto;min-width:132px;background:#fff;border:1px solid var(--border);border-radius:10px;padding:10px 12px;box-shadow:0 1px 2px rgba(0,0,0,.03)">
+      <div style="font-size:11px;color:var(--text3);font-weight:700;letter-spacing:.02em">${label}</div>
+      <div style="font-size:24px;font-weight:800;color:var(--purple);line-height:1.15">${fmt(b.total)}</div>
+      <div style="font-size:10px;color:var(--text3);margin-bottom:6px">servicios</div>
+      <div style="margin-bottom:4px">${estado}</div>
+      <div style="font-size:10.5px;color:var(--text2)">${detalle}</div>
+    </div>`;
+  }).join('');
+
+  const resumen = totNoLlego > 0
+    ? `<span style="color:#991b1b;font-weight:700">⚠️ ${fmt(totNoLlego)} con novedad</span> (no llegaron al destino)`
+    : `<span style="color:#166534;font-weight:700">✅ Todos llegaron al destino</span>`;
+
+  const ins = document.createElement('div');
+  ins.id = `cs-insight-${country}`;
+  ins.style.cssText = 'margin-top:12px;padding:14px 16px;background:linear-gradient(135deg,#faf7ff,#f3edff);border:1px solid var(--border);border-radius:12px';
+  ins.innerHTML = `
+    <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+      <span style="font-size:13px;font-weight:800;color:var(--purple)">📊 Servicios finalizados por día</span>
+      <span style="font-size:12px;color:var(--text2)">${fmt(totServ)} servicios · ${days.length} día${days.length!==1?'s':''} · ${resumen}</span>
+    </div>
+    <div style="display:flex;gap:10px;overflow-x:auto;padding-bottom:4px">${cards}</div>`;
+  wrap.parentNode.insertBefore(ins, wrap);
+}
+
+function renderConsultaServicios(country, rows){
+  const wrap = document.getElementById(`cs-tbl-${country}`);
+  if (!wrap) return;
+  wrap.innerHTML = '';
+  const oldBar = document.getElementById(`cs-hscroll-${country}`);
+  if (oldBar) oldBar.remove();   // v3.3.115: la re-crea attachTopScrollbar si hay filas
+  renderConsultaServiciosInsight(country, rows);
+  if (!rows.length) {
+    const note = document.createElement('div');
+    note.style.cssText = 'padding:14px;text-align:center;color:var(--text3);font-size:13px;font-style:italic';
+    note.textContent = 'No se encontraron servicios con esos filtros.';
+    wrap.appendChild(note);
+    return;
+  }
+  // v3.3.115: "Tipo" (Pasajero/Cliente) en columna propia, separada del nombre.
+  const headers = ['Fecha', 'ID Piloto', 'Nombre Piloto', 'Tipo', 'Pasajero / Cliente', 'IMEI Pasajero', 'Status', 'Regla Trump', '# Servicios', 'Regla Monitoreo', 'ID Booking'];
+  const tableRows = rows.map(r => {
+    const esCliente = r.tipo_contraparte === 'Cliente';
+    const tipo = `<span class="badge ${esCliente?'b-blue':'b-gray'}">${esCliente?'🏢 Cliente':'🧍 Pasajero'}</span>`;
+    const imei = r.imei ? `<small style="font-family:monospace">${csEsc(r.imei)}</small>` : '<span style="color:var(--text3)">—</span>';
+    return [
+      r.fecha,
+      `<small style="color:var(--text3);font-family:monospace">${r.id_driver}</small>`,
+      csEsc(r.nombre_piloto),
+      tipo,
+      csEsc(r.nombre_contraparte),
+      imei,
+      r.cd_servicio,
+      trump_badge ? trump_badge(r.regla_trump) : r.regla_trump,
+      fmt(r.numero_de_servicios),
+      monitoreo_badge ? monitoreo_badge(r.regla_monitoreo) : r.regla_monitoreo,
+      `<small style="color:var(--text3);font-family:monospace">${r.id_booking}</small>`
+    ];
+  });
+  wrap.appendChild(makeTable(`cs-table-${country}`, headers, tableRows, {filter: true, wrapCols: [4]}));
+  attachTopScrollbar(country, wrap);
+}
+
+// v3.3.115: barra de scroll horizontal ESPEJO arriba de la tabla, para no tener que
+// bajar hasta el final para desplazarse. Se sincroniza en ambos sentidos con el wrap.
+function attachTopScrollbar(country, wrap){
+  const old = document.getElementById(`cs-hscroll-${country}`);
+  if (old) old.remove();
+  const bar = document.createElement('div');
+  bar.className = 'hscroll-top';
+  bar.id = `cs-hscroll-${country}`;
+  const inner = document.createElement('div');
+  inner.className = 'hscroll-top-inner';
+  bar.appendChild(inner);
+  wrap.parentNode.insertBefore(bar, wrap);
+
+  const sync = () => {
+    const tbl = wrap.querySelector('table');
+    const w = tbl ? tbl.scrollWidth : wrap.scrollWidth;
+    inner.style.width = w + 'px';
+    // si no hay overflow horizontal, ocultamos la barra
+    bar.style.display = (w > wrap.clientWidth + 1) ? 'block' : 'none';
+  };
+  // sincronización sin bucle de realimentación
+  let lock = false;
+  bar.addEventListener('scroll', () => { if (lock) return; lock = true; wrap.scrollLeft = bar.scrollLeft; lock = false; });
+  wrap.addEventListener('scroll', () => { if (lock) return; lock = true; bar.scrollLeft = wrap.scrollLeft; lock = false; });
+  window.addEventListener('resize', sync);
+  // el ancho de la tabla ya está disponible tras el append; re-sync por si acaso.
+  sync();
+  requestAnimationFrame(sync);
+}
+
+function exportarConsultaServicios(country){
+  const data = csData[country];
+  if (!data || !data.rows || !data.rows.length) {
+    alert('No hay datos para exportar. Ejecuta una búsqueda primero.');
+    return;
+  }
+  const escapeCsv = (v) => {
+    if (v === null || v === undefined) return '';
+    const s = String(v);
+    if (/[",\n;\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  };
+  const headers = ['Fecha', 'ID Piloto', 'Nombre Piloto', 'Tipo Contraparte', 'Pasajero / Cliente', 'IMEI Pasajero', 'Status', 'Regla Trump', 'Numero Servicios', 'Regla Monitoreo', 'ID Booking'];
+  const lines = [headers.map(escapeCsv).join(';')];
+  data.rows.forEach(r => {
+    lines.push([r.fecha, r.id_driver, r.nombre_piloto, r.tipo_contraparte, r.nombre_contraparte, r.imei, r.cd_servicio,
+                r.regla_trump, r.numero_de_servicios, r.regla_monitoreo, r.id_booking]
+               .map(escapeCsv).join(';'));
+  });
+  const csv = '﻿' + lines.join('\r\n');
+  const blob = new Blob([csv], {type: 'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${country}_consulta_servicios_${data.desde}_${data.hasta}${data.driverId ? '_' + data.driverId : ''}.csv`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// v3.3.88: export real a CSV (Excel-compatible con BOM UTF-8).
+// Genera 2 archivos: <pais>_estadistica_<rango>.csv y <pais>_detallado_<rango>.csv
+function exportExcel(country){
+  const d = DATA[country];
+  const {seg, det} = getFiltered(country);
+  if(!seg.length && !det.length){
+    alert('No hay datos para exportar en el rango seleccionado.');
+    return;
+  }
+  const desde = (document.getElementById(`pay-from-${country}`)?.value) || '';
+  const hasta = (document.getElementById(`pay-to-${country}`)?.value) || '';
+  const stamp = (desde && hasta) ? `_${desde}_${hasta}` : `_${new Date().toISOString().slice(0,10)}`;
+
+  // CSV escaper — encapsula valores con comas, comillas o saltos de línea
+  const escapeCsv = (v) => {
+    if(v === null || v === undefined) return '';
+    const s = String(v);
+    if(/[",\n;\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  };
+  const toCsv = (headers, rows) => {
+    const BOM = '﻿';   // UTF-8 BOM para que Excel abra con acentos
+    const sep = ';';        // separador ; (más amigable en LATAM para Excel)
+    const lines = [headers.map(escapeCsv).join(sep)];
+    rows.forEach(r => lines.push(r.map(escapeCsv).join(sep)));
+    return BOM + lines.join('\r\n');
+  };
+  const downloadCsv = (filename, csv) => {
+    const blob = new Blob([csv], {type: 'text/csv;charset=utf-8;'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  // Hoja 1: Estadística (TX-level)
+  if(seg.length){
+    const headers = ['Fecha TX','ID TX','ID Piloto','Nombre Piloto','Ciudad','ID Campaña','Nombre Campaña','Servicios','Valor ('+d.currency+')','TyC','Monitoreo','Trump','Fraude'];
+    const rows = seg.map(r => [
+      r.fecha_tx, r.id_tx || '', r.driver_id, r.nombre, normalizeCity(r.ciudad),
+      r.id_camp, r.nombre_camp, r.servicios || 1, r.valor,
+      r.tyc, r.monitoreo, r.trump, r.fraude ? 'SI' : 'NO'
+    ]);
+    downloadCsv(`${country}_estadistica${stamp}.csv`, toCsv(headers, rows));
+  }
+
+  // Hoja 2: Detallado (booking-level) — solo si hay datos
+  if(det.length){
+    const headers = ['ID Booking','Aceptado','Conductor Llegó','Finalizado','Fecha Servicio','Conductor','Pasajero','ID Conductor','ID Pasajero','Empresa','País','Ciudad','IMEI Conductor','IMEI Pasajero','Estado Carrera','ID Campaña','Nombre Campaña','Fecha Bono','Valor Campaña ('+d.currency+')','TyC','Revisión IMEI','ID TX','Valor Servicio ('+d.currency+')','Fraude','Regla Trump','Regla Monitoreo','Tipo Servicio'];
+    const rows = det.map(r => [
+      r.id_booking, r.aceptado, r.conductor_llego, r.finalizado, r.fecha,
+      r.driver_name, r.passenger_name, r.driver_id, r.passenger_id,
+      r.company_name || '', r.country_name, r.city_name,
+      r.imei_driver, r.imei_passenger, r.status_carrera,
+      r.id_campana, r.nombre_campana, r.fecha_bono, r.valor_campana, r.tyc,
+      r.revision_imei, r.id_tx, r.valor, r.fraud_suspect ? 'SI' : 'NO',
+      r.reason_text || '', r.regla_distancia || '', r.service_type || ''
+    ]);
+    // Pequeño delay para que el browser procese ambas descargas
+    setTimeout(() => downloadCsv(`${country}_detallado${stamp}.csv`, toCsv(headers, rows)), 250);
+  }
+}
+function sendEmail(country){ alert(`[DEMO] Enviando reporte de ${country} por correo a ${location.hostname}…`); }
+
+/* ── TABLE SORT ──────────────────────────────────────────────── */
+const sortState={};
+function sortTable(tbl, col){
+  const tbody=tbl.querySelector('tbody');
+  if(!tbody) return;
+  const id=tbl.id+'_'+col;
+  const asc=sortState[id]!==true;
+  sortState[id]=asc;
+  tbl.querySelectorAll('thead tr.th-main th').forEach((th,i)=>{
+    th.classList.remove('sorted-asc','sorted-desc');
+    if(i===col) th.classList.add(asc?'sorted-asc':'sorted-desc');
+  });
+  const rows=[...tbody.querySelectorAll('tr')];
+  rows.sort((a,b)=>{
+    const av=a.cells[col]?.innerText.replace(/[^0-9.\-]/g,'')||a.cells[col]?.innerText||'';
+    const bv=b.cells[col]?.innerText.replace(/[^0-9.\-]/g,'')||b.cells[col]?.innerText||'';
+    const an=parseFloat(av), bn=parseFloat(bv);
+    if(!isNaN(an)&&!isNaN(bn)) return asc?an-bn:bn-an;
+    return asc?av.localeCompare(bv):bv.localeCompare(av);
+  });
+  rows.forEach(r=>tbody.appendChild(r));
+}
+
+/* ── COLUMN FILTER ────────────────────────────────────────────── */
+function colFilter(tbl){
+  const inputs=[...tbl.querySelectorAll('.col-filter-inp')];
+  tbl.querySelectorAll('tbody tr').forEach(row=>{
+    let show=true;
+    inputs.forEach((inp,i)=>{
+      const v=inp.value.toLowerCase().trim();
+      if(v&&!row.cells[i]?.innerText.toLowerCase().includes(v)) show=false;
+    });
+    row.style.display=show?'':'none';
+  });
+}
+
+/* ── MAKE TABLE WITH SORT+FILTER ─────────────────────────────── */
+function makeTable(id, headers, rows, opts={}){
+  const tbl=document.createElement('table');
+  tbl.id=id;
+  const thead=document.createElement('thead');
+  const trH=document.createElement('tr'); trH.className='th-main';
+  headers.forEach((h,i)=>{
+    const th=document.createElement('th');
+    th.innerHTML=h;
+    if(!opts.noSort){
+      th.onclick=()=>sortTable(tbl,i);
+    } else { th.className='no-sort'; }
+    trH.appendChild(th);
+  });
+  thead.appendChild(trH);
+  if(opts.filter){
+    const trF=document.createElement('tr'); trF.className='th-filter';
+    headers.forEach(()=>{
+      const th=document.createElement('th');
+      const inp=document.createElement('input');
+      inp.className='col-filter-inp';
+      inp.placeholder='🔍';
+      inp.oninput=()=>colFilter(tbl);
+      th.appendChild(inp);
+      trF.appendChild(th);
+    });
+    thead.appendChild(trF);
+  }
+  tbl.appendChild(thead);
+  const tbody=document.createElement('tbody');
+  if(!rows.length){
+    const tr=document.createElement('tr');
+    const td=document.createElement('td');
+    td.colSpan=headers.length; td.className='no-data';
+    td.textContent='Sin datos para el periodo seleccionado';
+    tr.appendChild(td); tbody.appendChild(tr);
+  }
+  rows.forEach(r=>{
+    const tr=document.createElement('tr');
+    r.forEach((cell,i)=>{
+      const td=document.createElement('td');
+      if(opts.wrapCols&&opts.wrapCols.includes(i)) td.className='wrap-cell';
+      td.innerHTML=cell; tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+  tbl.appendChild(tbody);
+  return tbl;
+}
+
+/* ── RENDER KPI ───────────────────────────────────────────────── */
+function renderKpi(country){
+  const d=DATA[country], k=d.kpi, curr=d.currency;
+  const el=document.getElementById(`kpi-${country}`);
+  if(!el) return;
+  el.innerHTML=`
+    <div class="kpi-card kpi-purple"><span class="kpi-icon">🧾</span><div class="kpi-body"><div class="kpi-value">${fmt(k.total_txs)}</div><div class="kpi-label">Campañas Pagadas (TX únicos)</div></div></div>
+    <div class="kpi-card kpi-green"><span class="kpi-icon">💰</span><div class="kpi-body"><div class="kpi-value">${curr} ${fmt(k.total_valor)}</div><div class="kpi-label">Total Valor Pagado</div></div></div>
+    <div class="kpi-card kpi-blue"><span class="kpi-icon">🏍️</span><div class="kpi-body"><div class="kpi-value">${fmt(k.total_pilots)}</div><div class="kpi-label">Pilotos Ganadores</div></div></div>
+    <div class="kpi-card kpi-amber"><span class="kpi-icon">⚠️</span><div class="kpi-body"><div class="kpi-value">${fmt(k.affected_zero)}</div><div class="kpi-label">Pilotos Afectados (Pago $0)</div></div></div>
+    <div class="kpi-card kpi-red"><span class="kpi-icon">🚫</span><div class="kpi-body"><div class="kpi-value">${fmt(k.fraud_pilots)}</div><div class="kpi-label">Pilotos con Fraude</div></div></div>
+    <div class="kpi-card kpi-teal"><span class="kpi-icon">📋</span><div class="kpi-body"><div class="kpi-value">${fmt(k.fraud_services)}</div><div class="kpi-label">Servicios con Fraude</div></div></div>`;
+}
+
+/* ── RENDER CITY TABLE ────────────────────────────────────────── */
+function renderCities(country){
+  const d=DATA[country], curr=d.currency;
+  const wrap=document.getElementById(`city-tbl-${country}`);
+  if(!wrap) return;
+  const rows=d.cities.map(c=>[c.ciudad,fmt(c.campanas),`${curr} ${fmt(c.valor)}`,fmt(c.pilotos)]);
+  wrap.appendChild(makeTable(`citytbl-${country}`,['Ciudad','Campañas','Valor Total','Pilotos'],rows,{filter:true}));
+}
+
+/* ── RENDER TOP PILOTS ────────────────────────────────────────── */
+function renderTopPilots(country){
+  const d=DATA[country], curr=d.currency;
+  const wrap=document.getElementById(`top-pilots-${country}`);
+  if(!wrap) return;
+  const rows=d.top_pilots.map(p=>[`<b>${p.rank}</b>`,`<small style="color:var(--text3)">${p.id}</small>`,p.nombre,fmt(p.campanas),`${curr} ${fmt(p.valor)}`,p.ultimo||'—']);
+  wrap.appendChild(makeTable(`tpil-${country}`,['#','ID Piloto','Nombre','Campañas','Valor','Último Pago'],rows,{filter:true}));
+}
+
+/* ── RENDER TOP CAMPAIGNS ─────────────────────────────────────── */
+function renderTopCamps(country){
+  const d=DATA[country], curr=d.currency;
+  const wrap=document.getElementById(`top-camps-${country}`);
+  if(!wrap) return;
+  const rows=d.top_camps.map(c=>[`<b>${c.rank}</b>`,`<small style="color:var(--text3)">${c.id}</small>`,c.nombre,fmt(c.pagos),`${curr} ${fmt(c.valor)}`]);
+  wrap.appendChild(makeTable(`tcmp-${country}`,['#','ID Camp.','Nombre','Pagos','Valor Total'],rows,{filter:true}));
+}
+
+/* ── RENDER MONITOREO / TRUMP ─────────────────────────────────── */
+function renderMonTrump(country){
+  const d=DATA[country];
+  const mw=document.getElementById(`tbl-monit-${country}`);
+  const tw=document.getElementById(`tbl-trump-${country}`);
+  if(mw){
+    const rows=d.monitoreo.map(r=>[badge(r.badge,r.tipo),fmt(r.count),pct(r.pct)]);
+    mw.appendChild(makeTable(`tmon-${country}`,['Regla Monitoreo','Cantidad','%'],rows));
+  }
+  if(tw){
+    const rows=d.trump.map(r=>[badge(r.badge,r.tipo),fmt(r.count),pct(r.pct)]);
+    tw.appendChild(makeTable(`ttrp-${country}`,['Regla Trump','Cantidad','%'],rows));
+  }
+}
+
+/* ── FILTERED DATA HELPER ─────────────────────────────────────── */
+function getFiltered(country){
+  const d=DATA[country], ds=dateFilterState[country];
+  let seg=[...d.seg], det=[...d.det];
+  const ss=searchState?.[country];
+  // v3.3.113: cuando hay una búsqueda por ID activa (piloto/campaña/booking/tx) se trata
+  // de una consulta PUNTUAL de una entidad concreta: NO aplicamos los filtros de fecha
+  // (Servicios / Pago TX). Antes se AND-eaban ambos, y como sus rangos por defecto pueden
+  // caer FUERA de la ventana de datos cargada (p.ej. Servicios 23–26 jun con datos 2–11 jun),
+  // el resultado quedaba en 0 aunque el piloto sí tuviera servicios. El ID manda sobre la fecha.
+  const hasIdSearch=!!(ss?.val);
+  if(!hasIdSearch){
+    const pf=ds.pay?(document.getElementById(`pay-from-${country}`)?.value||''):'';
+    const pt=ds.pay?(document.getElementById(`pay-to-${country}`)?.value||''):'';
+    const sf=ds.svc?(document.getElementById(`svc-from-${country}`)?.value||''):'';
+    const st=ds.svc?(document.getElementById(`svc-to-${country}`)?.value||''):'';
+    if(pf) seg=seg.filter(r=>r.fecha_tx&&r.fecha_tx.slice(0,10)>=pf);
+    if(pt) seg=seg.filter(r=>r.fecha_tx&&r.fecha_tx.slice(0,10)<=pt);
+    if(pf) det=det.filter(r=>r.fecha_bono&&r.fecha_bono.slice(0,10)>=pf);
+    if(pt) det=det.filter(r=>r.fecha_bono&&r.fecha_bono.slice(0,10)<=pt);
+    if(sf) det=det.filter(r=>r.fecha&&r.fecha.slice(0,10)>=sf);
+    if(st) det=det.filter(r=>r.fecha&&r.fecha.slice(0,10)<=st);
+  }
+  // search filter
+  if(ss?.val){
+    const v=ss.val.toLowerCase();
+    if(ss.type==='campaign'){ seg=seg.filter(r=>r.id_camp?.toLowerCase().includes(v)); det=det.filter(r=>r.id_campana?.toLowerCase().includes(v)); }
+    else if(ss.type==='user'){ seg=seg.filter(r=>r.driver_id?.toLowerCase().includes(v)); det=det.filter(r=>r.driver_id?.toLowerCase().includes(v)); }
+    else if(ss.type==='booking'){ det=det.filter(r=>r.id_booking?.toLowerCase().includes(v)); }
+    else if(ss.type==='tx'){ det=det.filter(r=>r.id_tx?.toLowerCase().includes(v)); }
+  }
+  return {seg,det};
+}
+
+/* ── RENDER STATS DYNAMIC (from filtered data) ────────────────── */
+// v3.3.85: normaliza variantes de ciudad ("Bogotá", "Bogotá D.C", "Bogota", "Bogotá, D.C.") en un nombre canónico.
+function normalizeCity(raw){
+  if(!raw) return '(sin ciudad)';
+  const lower = raw.toString().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+  if(lower.includes('bogot'))         return 'Bogotá D.C';
+  if(lower.includes('cundinamarca'))  return 'Cundinamarca';
+  if(lower.includes('antioqu'))       return 'Antioquia';
+  if(lower.includes('risarald'))      return 'Risaralda';
+  if(lower.includes('santander') && lower.includes('norte')) return 'Norte de Santander';
+  if(lower.includes('santander'))     return 'Santander';
+  if(lower.includes('valle'))         return 'Valle del Cauca';
+  if(lower.includes('boyac'))         return 'Boyacá';
+  if(lower.includes('atl'))           return 'Atlántico';
+  if(lower.includes('meta'))          return 'Meta';
+  if(lower.includes('tolima'))        return 'Tolima';
+  if(lower.includes('huila'))         return 'Huila';
+  if(lower.includes('cauca'))         return 'Cauca';
+  if(lower.includes('nari'))          return 'Nariño';
+  if(lower.includes('bol'))           return 'Bolívar';
+  if(lower.includes('caldas'))        return 'Caldas';
+  if(lower.includes('quind'))         return 'Quindío';
+  if(lower.includes('cordoba'))       return 'Córdoba';
+  if(lower.includes('magdalena'))     return 'Magdalena';
+  if(lower.includes('cesar'))         return 'Cesar';
+  return raw.toString().replace(/[.,]/g,'').trim();
+}
+
+function renderStatsDynamic(country){
+  const {seg,det}=getFiltered(country);
+  const d=DATA[country], curr=d.currency;
+  // KPIs — v3.3.85: TODOS los conteos de pilotos usan Set para dedup. Agregamos
+  // tooltips explicativos (atributo title) en cada card.
+  const kpiEl=document.getElementById(`kpi-${country}`);
+  if(kpiEl){
+    const validDriverIds = (rows) => rows.map(r=>r.driver_id).filter(id => id && id !== 'NULL');
+    const total_valor       = seg.reduce((s,r)=>s+r.valor,0);
+    const pilots_con_pago   = new Set(validDriverIds(seg.filter(r=>r.valor>0))).size;
+    const total_pilots      = new Set(validDriverIds(seg)).size;
+    // v3.3.85: affected_zero ahora cuenta PILOTOS ÚNICOS con TX a $0 (antes contaba TXs).
+    const affected_zero     = new Set(validDriverIds(seg.filter(r=>r.valor===0))).size;
+    const fraud_pilots      = new Set(validDriverIds(det.filter(r=>r.fraud_suspect))).size;
+    const fraud_services    = new Set(det.filter(r=>r.fraud_suspect).map(r=>r.id_booking).filter(Boolean)).size;
+    kpiEl.innerHTML=`
+      <div class="kpi-card kpi-purple" title="Cantidad de transacciones (TX) únicas de pago de campañas en el periodo (valor mayor a $0; el avance diario de $0 de las escalonadas no cuenta). 1 TX = 1 pago. Si un piloto recibió 3 pagos, se cuentan 3 TX.">
+        <span class="kpi-icon">🧾</span>
+        <div class="kpi-body">
+          <div class="kpi-value">${fmt(seg.filter(r=>r.valor>0).length)}</div>
+          <div class="kpi-label">Campañas Pagadas (TX únicos) ℹ️</div>
+        </div>
+      </div>
+      <div class="kpi-card kpi-green" title="Suma total de dinero pagado en campañas durante el periodo (todas las TX).">
+        <span class="kpi-icon">💰</span>
+        <div class="kpi-body">
+          <div class="kpi-value">${curr} ${fmt(total_valor)}</div>
+          <div class="kpi-label">Total Pagado en el Periodo ℹ️</div>
+        </div>
+      </div>
+      <div class="kpi-card kpi-blue" title="Pilotos ÚNICOS que recibieron al menos un pago > $0 / Pilotos ÚNICOS con alguna TX (aunque sea $0). Un piloto con varias TX cuenta UNA SOLA VEZ.">
+        <span class="kpi-icon">🏍️</span>
+        <div class="kpi-body">
+          <div class="kpi-value">${fmt(pilots_con_pago)} <small style="font-size:12px;opacity:.7">/ ${fmt(total_pilots)}</small></div>
+          <div class="kpi-label">Pilotos con Pago (de Total) ℹ️</div>
+        </div>
+      </div>
+      <div class="kpi-card kpi-amber" title="Pilotos ÚNICOS con al menos una TX en $0 (campaña con valor nulo). Cuenta pilotos, no TX.">
+        <span class="kpi-icon">⚠️</span>
+        <div class="kpi-body">
+          <div class="kpi-value">${fmt(affected_zero)}</div>
+          <div class="kpi-label">Pilotos Afectados (Pago $0) ℹ️</div>
+        </div>
+      </div>
+      <div class="kpi-card kpi-red" title="Pilotos ÚNICOS con al menos un servicio marcado como fraud_suspect=true por el sistema (campo is_campaign_fraud_suspect en bookings).">
+        <span class="kpi-icon">🚫</span>
+        <div class="kpi-body">
+          <div class="kpi-value">${fmt(fraud_pilots)}</div>
+          <div class="kpi-label">Pilotos con Fraude ℹ️</div>
+        </div>
+      </div>
+      <div class="kpi-card kpi-teal" title="Servicios (bookings) ÚNICOS con fraud_suspect=true. Si el mismo booking tuvo varias filas en el detalle, cuenta UNA VEZ.">
+        <span class="kpi-icon">📋</span>
+        <div class="kpi-body">
+          <div class="kpi-value">${fmt(fraud_services)}</div>
+          <div class="kpi-label">Servicios con Fraude ℹ️</div>
+        </div>
+      </div>`;
+  }
+  // Cities — v3.3.85: normalizeCity() consolida variantes de Bogotá / Antioquia / etc.
+  const cityWrap=document.getElementById(`city-tbl-${country}`);
+  if(cityWrap){
+    const cm={};
+    seg.forEach(r=>{
+      const c = normalizeCity(r.ciudad);
+      if(!cm[c]) cm[c]={ciudad:c,campanas:0,valor:0,pilotos:new Set()};
+      cm[c].campanas++;
+      cm[c].valor += (r.valor || 0);
+      if(r.driver_id) cm[c].pilotos.add(r.driver_id);
+    });
+    const cities=Object.values(cm).sort((a,b)=>b.valor-a.valor);
+    cityWrap.innerHTML='';
+    const rows=cities.length?cities.map(c=>[c.ciudad,fmt(c.campanas),`${curr} ${fmt(c.valor)}`,fmt(c.pilotos.size)]):[];
+    cityWrap.appendChild(makeTable(`citytbl-${country}`,['Ciudad','Campañas','Valor Total','Pilotos'],rows,{filter:true}));
+  }
+  // Top Pilots — v3.3.85: filtrar driver_id vacíos para no agruparlos en uno solo grande.
+  const pilWrap=document.getElementById(`top-pilots-${country}`);
+  if(pilWrap){
+    const pm={};
+    seg.forEach(r=>{
+      if(!r.driver_id || r.driver_id === 'NULL') return;     // descarta TX sin piloto identificado
+      if(!pm[r.driver_id]) pm[r.driver_id]={id:r.driver_id,nombre:r.nombre||'(sin nombre)',campanas:0,valor:0,ultimo:''};
+      pm[r.driver_id].campanas++;
+      pm[r.driver_id].valor += r.valor;
+      const d8 = r.fecha_tx ? r.fecha_tx.slice(0,10) : '';
+      if(d8 > pm[r.driver_id].ultimo) pm[r.driver_id].ultimo = d8;
+    });
+    const pilots=Object.values(pm).sort((a,b)=>b.valor-a.valor);
+    pilWrap.innerHTML='';
+    const rows=pilots.map((p,i)=>[`<b>${i+1}</b>`,`<small style="color:var(--text3)">${p.id}</small>`,p.nombre,fmt(p.campanas),`${curr} ${fmt(p.valor)}`,p.ultimo||'—']);
+    pilWrap.appendChild(makeTable(`tpil-${country}`,['#','ID Piloto','Nombre','Campañas','Valor','Último Pago'],rows,{filter:true}));
+  }
+  // Top Campaigns
+  const cmpWrap=document.getElementById(`top-camps-${country}`);
+  if(cmpWrap){
+    const campM={};
+    seg.forEach(r=>{if(!campM[r.id_camp])campM[r.id_camp]={id:r.id_camp,nombre:r.nombre_camp,pagos:0,valor:0};campM[r.id_camp].pagos++;campM[r.id_camp].valor+=r.valor;});
+    const camps=Object.values(campM).sort((a,b)=>b.valor-a.valor);
+    cmpWrap.innerHTML='';
+    const rows=camps.map((c,i)=>[`<b>${i+1}</b>`,`<small style="color:var(--text3)">${c.id}</small>`,c.nombre,fmt(c.pagos),`${curr} ${fmt(c.valor)}`]);
+    cmpWrap.appendChild(makeTable(`tcmp-${country}`,['#','ID Camp.','Nombre','Pagos','Valor Total'],rows,{filter:true}));
+  }
+  // Resumen por Campaña (todas las campañas del periodo filtrado)
+  const resumeWrap=document.getElementById(`camp-resume-${country}`);
+  if(resumeWrap){
+    const rM={};
+    seg.forEach(r=>{
+      const k=r.id_camp;
+      if(!rM[k]) rM[k]={id:k,nombre:r.nombre_camp,pilotos:new Set(),valor:0,fraudes:0};
+      rM[k].pilotos.add(r.driver_id);
+      rM[k].valor+=r.valor;
+      if(r.fraude) rM[k].fraudes++;
+    });
+    const resumen=Object.values(rM).sort((a,b)=>b.valor-a.valor);
+    resumeWrap.innerHTML='';
+    const rrows=resumen.map((c,i)=>[
+      `<b>${i+1}</b>`,
+      `<small style="color:var(--text3)">${c.id}</small>`,
+      c.nombre,
+      fmt(c.pilotos.size),
+      `${curr} ${fmt(c.valor)}`,
+      fmt(c.fraudes),
+      pct(c.pilotos.size?c.fraudes/c.pilotos.size*100:0)
+    ]);
+    resumeWrap.appendChild(makeTable(`camprsum-${country}`,
+      ['#','ID Campaña','Nombre Campaña','Pilotos Pagados',`Valor Total (${curr})`,'Con Fraude','% Fraude'],
+      rrows,{filter:true}));
+  }
+  // Monitoreo dinámico — v3.3.73: leer de det (booking-level) con clave 'regla_distancia'
+  const monitWrap=document.getElementById(`tbl-monit-${country}`);
+  if(monitWrap){
+    const mM={};
+    det.forEach(r=>{const t=r.regla_distancia||'SIN_COORDENADAS';if(!mM[t])mM[t]={tipo:t,count:0};mM[t].count++;});
+    const monits=Object.values(mM).sort((a,b)=>b.count-a.count);
+    const totM=det.length||1;
+    const bM={'LLEGO_AL_DESTINO':'b-ok','NO_LLEGO_AL_DESTINO':'b-danger','SIN_COORDENADAS':'b-gray'};
+    monitWrap.innerHTML='';
+    const mrows=monits.map(r=>[badge(bM[r.tipo]||'b-gray',r.tipo),fmt(r.count),pct(r.count/totM*100)]);
+    monitWrap.appendChild(makeTable(`tmon-${country}`,['Regla Monitoreo','Cantidad','%'],mrows));
+  }
+  // Trump dinámico — v3.3.73: leer de det con clave 'reason_text'
+  const trumpWrap=document.getElementById(`tbl-trump-${country}`);
+  if(trumpWrap){
+    const tM={};
+    det.forEach(r=>{const t=r.reason_text||'(sin alerta)';if(!tM[t])tM[t]={tipo:t,count:0};tM[t].count++;});
+    const trumps=Object.values(tM).sort((a,b)=>b.count-a.count);
+    const totT=det.length||1;
+    const bT={'(sin alerta)':'b-ok','"fraud_booking"':'b-danger','"same_device"':'b-danger','"low_rating_booking"':'b-warn'};
+    trumpWrap.innerHTML='';
+    const trows=trumps.map(r=>[badge(bT[r.tipo]||'b-gray',r.tipo),fmt(r.count),pct(r.count/totT*100)]);
+    trumpWrap.appendChild(makeTable(`ttrp-${country}`,['Regla Trump','Cantidad','%'],trows));
+  }
+  // v3.3.86: Insight Card al final (después de calcular todas las stats)
+  renderInsight(country, seg, det, curr);
+}
+
+// v3.3.86: Insight Card — análisis narrativo del periodo con datos derivados.
+function renderInsight(country, seg, det, curr){
+  const wrap = document.getElementById(`insight-${country}`);
+  if(!wrap) return;
+
+  if(!seg.length){
+    wrap.innerHTML = `
+      <div class="insight-card-title">📊 Resumen del periodo</div>
+      <div class="insight-card-empty">No hay datos en el rango seleccionado. Ajusta el filtro "Pago TX" o el período.</div>`;
+    return;
+  }
+
+  const validIds = (rows) => rows.map(r=>r.driver_id).filter(id=>id && id!=='NULL');
+
+  // Datos agregados
+  const totalValor       = seg.reduce((s,r)=>s+r.valor,0);
+  // Solo los pagos de verdad (valor > 0): los registros de $0 son el avance
+  // diario de las campañas escalonadas, no pagos. Contarlos inflaba «pagos» y
+  // «pilotos» del resumen frente a las tarjetas.
+  const pagados          = seg.filter(r=>r.valor>0);
+  const totalTx          = pagados.length;
+  const totalPilotos     = new Set(validIds(pagados)).size;
+  const totalPilotosAll  = new Set(validIds(seg)).size;
+  const pilotosConPago   = new Set(validIds(seg.filter(r=>r.valor>0))).size;
+  const pilotosPagoZero  = new Set(validIds(seg.filter(r=>r.valor===0))).size;
+  const fraudePilotos    = new Set(validIds(det.filter(r=>r.fraud_suspect))).size;
+  const fraudeServicios  = new Set(det.filter(r=>r.fraud_suspect).map(r=>r.id_booking).filter(Boolean)).size;
+  const promedioPorTx    = totalTx ? Math.round(totalValor/totalTx) : 0;
+  const promedioPorPiloto = totalPilotos ? Math.round(totalValor/totalPilotos) : 0;
+
+  // Top piloto
+  const pm={};
+  pagados.forEach(r=>{
+    if(!r.driver_id||r.driver_id==='NULL') return;
+    if(!pm[r.driver_id]) pm[r.driver_id]={id:r.driver_id,nombre:r.nombre||'(sin nombre)',valor:0,tx:0};
+    pm[r.driver_id].valor += r.valor;
+    pm[r.driver_id].tx++;
+  });
+  const topPiloto = Object.values(pm).sort((a,b)=>b.valor-a.valor)[0];
+
+  // Top ciudad (usando normalizeCity)
+  const cm={};
+  pagados.forEach(r=>{
+    const c = normalizeCity(r.ciudad);
+    if(!cm[c]) cm[c]={ciudad:c,valor:0,tx:0,pilotos:new Set()};
+    cm[c].valor += r.valor;
+    cm[c].tx++;
+    if(r.driver_id) cm[c].pilotos.add(r.driver_id);
+  });
+  const topCiudad = Object.values(cm).sort((a,b)=>b.valor-a.valor)[0];
+
+  // Top campaña
+  const campM={};
+  pagados.forEach(r=>{
+    if(!campM[r.id_camp]) campM[r.id_camp]={id:r.id_camp,nombre:r.nombre_camp||'(sin nombre)',valor:0,pilotos:new Set()};
+    campM[r.id_camp].valor += r.valor;
+    if(r.driver_id) campM[r.id_camp].pilotos.add(r.driver_id);
+  });
+  const topCamp = Object.values(campM).sort((a,b)=>b.valor-a.valor)[0];
+
+  // % fraude vs total
+  const pctFraude    = totalPilotosAll ? (fraudePilotos / totalPilotosAll * 100) : 0;
+  const pctPagoZero  = totalPilotosAll ? (pilotosPagoZero / totalPilotosAll * 100) : 0;
+
+  // Construcción del HTML
+  const lines = [];
+  lines.push(`<div class="insight-line"><span class="bullet">▶</span><div>En este periodo se ejecutaron <strong>${fmt(totalTx)} pagos</strong> de campañas por un total de <strong>${curr} ${fmt(totalValor)}</strong> a <strong>${fmt(totalPilotos)} pilotos únicos</strong>.</div></div>`);
+
+  if(topPiloto){
+    lines.push(`<div class="insight-line"><span class="bullet">🏆</span><div>Piloto más beneficiado: <strong>${topPiloto.nombre}</strong> con <strong>${curr} ${fmt(topPiloto.valor)}</strong> en ${fmt(topPiloto.tx)} pago${topPiloto.tx>1?'s':''}.</div></div>`);
+  }
+
+  if(topCiudad){
+    lines.push(`<div class="insight-line"><span class="bullet">📍</span><div>Ciudad líder: <strong>${topCiudad.ciudad}</strong> con <strong>${fmt(topCiudad.tx)}</strong> pagos y <strong>${fmt(topCiudad.pilotos.size)}</strong> pilotos.</div></div>`);
+  }
+
+  if(topCamp){
+    lines.push(`<div class="insight-line"><span class="bullet">🎯</span><div>Campaña con mayor inversión: <strong>${topCamp.nombre}</strong> (${curr} ${fmt(topCamp.valor)}, ${fmt(topCamp.pilotos.size)} pilotos).</div></div>`);
+  }
+
+  lines.push(`<div class="insight-line"><span class="bullet">💸</span><div>Promedio por piloto: <strong>${curr} ${fmt(promedioPorPiloto)}</strong> · Promedio por TX: <strong>${curr} ${fmt(promedioPorTx)}</strong>.</div></div>`);
+
+  if(pilotosPagoZero > 0){
+    lines.push(`<div class="insight-line"><span class="bullet">⚠️</span><div><strong>${fmt(pilotosPagoZero)} pilotos</strong> (${pctPagoZero.toFixed(1)}%) recibieron alguna campaña con pago $0 — revisar elegibilidad.</div></div>`);
+  }
+
+  if(fraudePilotos > 0){
+    lines.push(`<div class="insight-line"><span class="bullet">🚨</span><div><strong>${fmt(fraudePilotos)} pilotos</strong> (${pctFraude.toFixed(1)}%) con servicios marcados como fraude — total <strong>${fmt(fraudeServicios)} servicios</strong> bajo revisión.</div></div>`);
+  } else {
+    lines.push(`<div class="insight-line"><span class="bullet">✅</span><div>Sin servicios marcados como fraude en el periodo.</div></div>`);
+  }
+
+  wrap.innerHTML = `
+    <div class="insight-card-title">📊 Resumen del periodo · Insight Card</div>
+    <div class="insight-card-grid">
+      ${lines.join('')}
+    </div>`;
+}
+
+function renderAll(country){ renderStatsDynamic(country); renderSeg(country); renderDet(country); }
+
+/* ── RENDER SEGUIMIENTO ───────────────────────────────────────── */
+function renderSeg(country){
+  const d=DATA[country], curr=d.currency;
+  const wrap=document.getElementById(`seg-tbl-${country}`);
+  if(!wrap) return;
+  wrap.innerHTML='';
+  const {seg:allSeg, det:allDet}=getFiltered(country);
+  // valor_campana = wat.amount = monto real TX wallet (no la tarifa del viaje)
+  const valTxByPilot={};
+  allDet.forEach(r=>{if(r.driver_id) valTxByPilot[r.driver_id]=Math.max(valTxByPilot[r.driver_id]||0,r.valor_campana||0);});
+
+  // v3.3.140: las reglas Monitoreo/Trump y el flag de fraude no vienen en el
+  // Seguimiento (esa query es por pago, no por servicio) y se mostraban siempre
+  // vacías. El dato por servicio lo tiene el Detallado: se resume por id_tx —
+  // un pago se marca por lo PEOR que tenga alguno de sus servicios, que es el
+  // criterio con el que Monitoreo revisa. Sin esto la columna era decorativa.
+  const resumenPorTx={};
+  allDet.forEach(r=>{
+    if(!r.id_tx) return;
+    const a = resumenPorTx[r.id_tx] || (resumenPorTx[r.id_tx]={servicios:0,noLlego:0,sinCoord:0,trump:new Set(),fraude:false});
+    a.servicios++;
+    if(r.regla_distancia==='NO_LLEGO_AL_DESTINO') a.noLlego++;
+    if(r.regla_distancia==='SIN_COORDENADAS')     a.sinCoord++;
+    if(r.reason_text && r.reason_text!=='(sin alerta)') a.trump.add(r.reason_text);
+    if(r.fraud_suspect) a.fraude=true;
+  });
+  const reglaMonitoreoDe = r => {
+    const a=resumenPorTx[r.id_tx]; if(!a||!a.servicios) return r.monitoreo||'(sin regla)';
+    if(a.noLlego)  return 'NO_LLEGO_AL_DESTINO';
+    if(a.sinCoord===a.servicios) return 'SIN_COORDENADAS';
+    return 'LLEGO_AL_DESTINO';
+  };
+  const reglaTrumpDe = r => {
+    const a=resumenPorTx[r.id_tx];
+    return (a && a.trump.size) ? [...a.trump].join(', ') : (r.trump||'(sin alerta)');
+  };
+  const fraudeDe = r => { const a=resumenPorTx[r.id_tx]; return a ? (a.fraude || r.fraude) : r.fraude; };
+  let src=fraudFilter[country]?allSeg.filter(r=>r.fraude):allSeg;
+  if(ceroFilter[country]) src=src.filter(r=>r.valor===0);
+  const rows=src.map(r=>[
+    r.fecha_tx,
+    `<small>${r.driver_id}</small>`,
+    r.nombre,
+    `<small>${r.id_camp}</small>`,
+    r.nombre_camp,
+    fmt(r.servicios),
+    `${curr} ${fmt(r.valor)}`,
+    `${curr} ${fmt(valTxByPilot[r.driver_id]||0)}`,
+    (()=>{ const t=(r.tyc||''); return t.startsWith('http')?`<a class="tyc-link" href="${t}" target="_blank" rel="noopener">Ver T&C ↗</a>`:`<span style="font-size:11px;color:#888;font-style:italic;">${t||'—'}</span>`; })(),
+    monitoreo_badge(reglaMonitoreoDe(r)),
+    trump_badge(reglaTrumpDe(r)),
+    fraudeDe(r)?badge('b-fraud','⚠ FRAUDE'):badge('b-ok','✓ OK'),
+  ]);
+  const fraudCnt=allSeg.filter(r=>fraudeDe(r)).length;
+  const zeroCnt=allSeg.filter(r=>r.valor===0).length;
+  const cntEl=document.getElementById(`fraud-count-${country}`);
+  if(cntEl) cntEl.textContent=`${fraudCnt} alerta${fraudCnt!==1?'s':''} de fraude · ${zeroCnt} pago${zeroCnt!==1?'s':''} $0 en el periodo`;
+  wrap.appendChild(makeTable(`segtbl-${country}`,
+    ['Fecha Pago TX','ID Piloto','Nombre Piloto','ID Campaña','Nombre Campaña','# Servicios',`Valor Bono (${curr})`,`Valor TX (${curr})`,'TyC','Regla Monitoreo','Regla Trump','Estado'],
+    rows,{filter:true}));
+}
+
+/* ── RENDER DETALLADO ─────────────────────────────────────────── */
+function renderDet(country){
+  const d=DATA[country], curr=d.currency;
+  const wrap=document.getElementById(`det-tbl-${country}`);
+  if(!wrap) return;
+  wrap.innerHTML='';
+  const {det}=getFiltered(country);
+  // v3.3.87: si hay filtro de búsqueda activo (piloto, booking, etc), mostramos
+  // TODOS los resultados filtrados (sin tope de 200). Solo cortamos cuando el
+  // usuario está navegando sin filtro (para no trabar el browser con 15k filas).
+  const hasSearchFilter = !!(searchState?.[country]?.val);
+  // v3.3.140: 200 → 2000. El tope existía porque el Detallado repetía cada
+  // servicio una vez por pago (un piloto con 138 pagos sobre un ciclo de 44
+  // servicios ocupaba 6.072 filas) y con 200 filas no se alcanzaba a ver ni el
+  // segundo piloto. Ahora que va 1 fila por servicio, 2000 cubre el periodo
+  // completo en la práctica y el aviso sigue avisando si se corta.
+  const MAX_DET = 2000;
+  const total = det.length;
+  const limit = hasSearchFilter ? total : MAX_DET;
+  const detShown = det.slice(0, limit);
+  const rows=detShown.map(r=>[
+    r.id_booking,r.aceptado,r.conductor_llego,r.finalizado,r.fecha,
+    r.driver_name,r.passenger_name,r.driver_id,r.passenger_id,
+    r.company_name||'—',r.country_name,r.city_name,
+    r.imei_driver,r.imei_passenger,r.status_carrera,
+    r.id_campana,r.nombre_campana,r.fecha_bono,
+    // v3.3.140: un servicio puede estar incluido en varios pagos de la campaña.
+    // Antes eso se veía como filas repetidas; ahora se cuenta acá.
+    (r.pagos_asociados||1) > 1 ? badge('b-warn',`${r.pagos_asociados} pagos`) : '1',
+    `${curr} ${fmt(r.valor_campana)}`,(()=>{ const t=(r.tyc||''); return t.startsWith('http')?`<a class="tyc-link" href="${t}" target="_blank" rel="noopener">Ver T&C ↗</a>`:`<span style="font-size:11px;color:#888;font-style:italic;">${t||'—'}</span>`; })(),
+    imei_badge(r.revision_imei),r.id_tx,
+    `${curr} ${fmt(r.valor)}`,
+    r.fraud_suspect?badge('b-fraud','⚠ SÍ'):badge('b-ok','NO'),
+    trump_badge(r.reason_text||'(sin alerta)'),
+    monitoreo_badge(r.regla_distancia),
+    r.service_type,
+  ]);
+  if (total === 0 && hasSearchFilter) {
+    const note = document.createElement('div');
+    note.style.cssText = 'padding:10px 14px;font-size:12px;color:#991b1b;background:#fef2f2;border-radius:6px;margin-bottom:8px;border-left:3px solid #ef4444';
+    // v3.3.113: esta tab solo contiene servicios que generaron BONO de campaña. Un piloto sin
+    // pago de campaña en la ventana cargada no aparece aquí aunque sí haya hecho servicios.
+    note.innerHTML = 'No se encontraron servicios de campaña con ese ID en los datos cargados. ' +
+      'Esto puede significar que el piloto no recibió bono en este periodo. ' +
+      'Para ver <strong>todos</strong> los servicios de un piloto (con o sin bono), usa la pestaña ' +
+      '<strong>🔧 Consulta Servicios</strong> con el ID del piloto.';
+    wrap.appendChild(note);
+  }
+  else if (total > MAX_DET && !hasSearchFilter) {
+    const note = document.createElement('div');
+    note.style.cssText = 'padding:10px 14px;font-size:12px;color:#92400e;background:#fef3c7;border-radius:6px;margin-bottom:8px;line-height:1.4';
+    note.innerHTML = `<strong>Mostrando primeras ${MAX_DET} de ${fmt(total)} filas.</strong><br>
+      <span style="font-size:11px;opacity:.85">Cada fila representa <strong>1 servicio</strong> del piloto que aportó al ciclo de la campaña (no 1 pago de campaña — esos están en la pestaña Estadística como TX únicos). Filtra por ID de Piloto o descarga el Excel para ver el listado completo.</span>`;
+    wrap.appendChild(note);
+  }
+  else if (hasSearchFilter && total > 0) {
+    const note = document.createElement('div');
+    note.style.cssText = 'padding:8px 14px;font-size:12px;color:#065f46;background:#dcfce7;border-radius:6px;margin-bottom:8px';
+    note.textContent = `Mostrando ${fmt(total)} servicios filtrados.`;
+    wrap.appendChild(note);
+  }
+  wrap.appendChild(makeTable(`dettbl-${country}`,
+    ['ID Booking','Aceptado','Conductor Llegó','Finalizado','Fecha','Conductor','Pasajero','ID Conductor','ID Pasajero',
+     'Empresa','País','Ciudad','IMEI Conductor','IMEI Pasajero','Estado Carrera',
+     'ID Campaña','Nombre Campaña','Fecha Bono','Pagos que lo incluyen',`Valor Campaña (${curr})`,'TyC',
+     'Revisión IMEI','ID TX',`Valor (${curr})`,'Fraud Suspect','Regla Trump','Regla Monitoreo','Tipo Servicio'],
+    rows,{filter:true}));
+}
+
+/* ── INIT ────────────────────────────────────────────────────── */
+['COL','MEX','NIC'].forEach(c=>{
+  renderStatsDynamic(c);
+  renderSeg(c);
+  renderDet(c);
+});
+
+/* ── FETCH DATOS REALES DESDE CH (activo cuando API_BASE != '') ─ */
+async function cargarDesdeCH(){
+  // v3.3.68: usar IDs reales (pay-from-COL/pay-to-COL). Antes leia from-COL/to-COL
+  // que no existian → siempre caia al default "ultimos 7 dias".
+  let desde = (document.getElementById('pay-from-COL')||{}).value
+              || new Date(Date.now()-7*864e5).toISOString().slice(0,10);
+  let hasta  = (document.getElementById('pay-to-COL')||{}).value
+              || new Date().toISOString().slice(0,10);
+  // v3.3.76: si los inputs estan invertidos (desde > hasta), hacer swap.
+  // El usuario vio rango "2026-06-20 → 2026-06-11" que daba 0 datos.
+  if (desde > hasta) {
+    console.warn('[CV] Rango invertido: desde='+desde+', hasta='+hasta+' — haciendo swap');
+    [desde, hasta] = [hasta, desde];
+  }
+  // v3.3.61: el portal Picap usa header 'X-Token', no 'Authorization: Bearer'.
+  const hdrs = {'Content-Type':'application/json'};
+  const tok = AUTH_TOKEN(); if(tok) hdrs['X-Token'] = tok;
+
+  // Banner visible para diagnosticar (en vez de catch silencioso → mocks).
+  const banner = (msg, color='#92400e', bg='#fef3c7') => {
+    let el = document.getElementById('cv-status-banner');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'cv-status-banner';
+      el.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9999;padding:8px 14px;font-size:12px;font-weight:600;text-align:center;border-bottom:1px solid rgba(0,0,0,.1)';
+      document.body.appendChild(el);
+    }
+    el.style.background = bg; el.style.color = color; el.textContent = msg;
+  };
+  // v3.3.92: cancelar polling activo antes de iniciar otro. Antes cada cambio
+  // de fecha disparaba un nuevo cargarDesdeCH() que creaba un setInterval sin
+  // limpiar el anterior → tras varios cambios había N polls en paralelo
+  // actualizando el banner cada uno.
+  if(window.__cvActivePoll){
+    clearInterval(window.__cvActivePoll);
+    console.log('[CV] cancelando poll anterior');
+    window.__cvActivePoll = null;
+  }
+  banner('⏳ Cargando datos reales desde ClickHouse…');
+
+  try {
+    const lj = await fetch(
+      `${API_BASE}/api/campaign_validator/cargar_async?desde=${desde}&hasta=${hasta}`,
+      {headers:hdrs}
+    ).then(r=>r.json());
+    if(!lj.ok){
+      banner(`❌ API error: ${lj.error || 'desconocido'}. Mostrando datos demo.`, '#991b1b', '#fee2e2');
+      console.warn('[CV] API error:',lj.error); return;
+    }
+    if(lj.status==='done'&&lj.data){
+      aplicarDataCH(lj.data);
+      if(lj.warn_detalle)
+        banner(`⚠ Detallado fallo (Estadistica OK): ${lj.warn_detalle}`, '#92400e', '#fef3c7');
+      else
+        banner(`✅ Datos reales cargados (${desde} → ${hasta})`, '#065f46', '#dcfce7');
+      return;
+    }
+
+    // v3.3.92: polling con timeout absoluto de 3 min (60 iteraciones × 3s).
+    // Antes podía quedarse polling indefinidamente si el job no terminaba.
+    let pollErrors = 0;
+    let pollIterations = 0;
+    const POLL_MAX_ERRORS = 20;
+    const POLL_MAX_ITERATIONS = 60;  // 60 × 3s = 3 min
+    const poll=setInterval(async()=>{
+      pollIterations++;
+      if(pollIterations > POLL_MAX_ITERATIONS){
+        clearInterval(poll);
+        window.__cvActivePoll = null;
+        banner(`❌ Timeout: el job no completó en 3 min. Recarga la página o reduce el rango de fechas.`, '#991b1b', '#fee2e2');
+        return;
+      }
+      try{
+        const r = await fetch(`${API_BASE}/api/campaign_validator/cargar_status/${lj.job_id}`,{headers:hdrs});
+        const text = await r.text();
+        let sj;
+        try { sj = JSON.parse(text); }
+        catch(parseErr){
+          pollErrors++;
+          console.warn(`[CV] respuesta no-JSON (${pollErrors}/${POLL_MAX_ERRORS}):`, text.slice(0,80));
+          if(pollErrors >= POLL_MAX_ERRORS){
+            clearInterval(poll); window.__cvActivePoll = null;
+            banner(`❌ Servidor no responde con JSON tras ${POLL_MAX_ERRORS} intentos. Recarga la página.`, '#991b1b', '#fee2e2');
+          }
+          return;
+        }
+        pollErrors = 0;   // reset al recibir JSON válido
+        if(sj.status==='done'){
+          clearInterval(poll); window.__cvActivePoll = null;
+          if(sj.data) aplicarDataCH(sj.data);
+          if(sj.warn_detalle)
+            banner(`⚠ Detallado fallo (Estadistica OK): ${sj.warn_detalle}`, '#92400e', '#fef3c7');
+          else
+            banner(`✅ Datos reales cargados (${desde} → ${hasta})`, '#065f46', '#dcfce7');
+        }
+        else if(sj.status==='error'){
+          clearInterval(poll); window.__cvActivePoll = null;
+          banner(`❌ Job error: ${sj.error || 'desconocido'}`, '#991b1b', '#fee2e2');
+          console.error('[CV] Job error:',sj.error);
+        }
+      } catch(e){
+        pollErrors++;
+        console.warn(`[CV] error de red en polling (${pollErrors}/${POLL_MAX_ERRORS}):`, e.message);
+        if(pollErrors >= POLL_MAX_ERRORS){
+          clearInterval(poll); window.__cvActivePoll = null;
+          banner(`❌ Polling falló tras ${POLL_MAX_ERRORS} intentos: ${e.message}`, '#991b1b', '#fee2e2');
+        }
+      }
+    }, 3000);
+    // v3.3.92: trackear poll global para que el siguiente cargarDesdeCH lo pueda cancelar
+    window.__cvActivePoll = poll;
+  } catch(e){
+    banner(`❌ API no disponible: ${e.message}. Mostrando datos demo.`, '#991b1b', '#fee2e2');
+    console.warn('[CV] API no disponible, usando datos mock:',e.message);
+  }
+}
+
+function aplicarDataCH(apiData){
+  ['COL','MEX','NIC'].forEach(c=>{
+    if(!apiData[c]) return;
+    const d=apiData[c];
+    if(d.kpi)        Object.assign(DATA[c].kpi, d.kpi);
+    if(d.cities)     DATA[c].cities     = d.cities;
+    if(d.top_pilots) DATA[c].top_pilots = d.top_pilots;
+    if(d.top_camps)  DATA[c].top_camps  = d.top_camps;
+    if(d.seg)        DATA[c].seg        = d.seg;
+    if(d.det)        DATA[c].det        = d.det;
+  });
+  ['COL','MEX','NIC'].forEach(c=>{ renderStatsDynamic(c); renderSeg(c); renderDet(c); });
+  console.log('[CV] ✓ Datos reales de ClickHouse cargados');
+}
+
+// v3.3.61: siempre llamar al API. API_BASE='' significa mismo origen (portal Picap).
+cargarDesdeCH();
+
+/* ═════════════════════════════════════════════════════════════════════
+   v3.3.94 — AUDITOR DE TyC
+   Flujo:  URL del PDF  →  pdf.js extrae texto  →  regex parser  →
+           checkboxes por regla  →  POST /api/campaign_validator/auditar_tyc
+   ═════════════════════════════════════════════════════════════════════ */
+
+const TYC_STATE = {};   // { COL: { tyc: {...}, ignored: Set, parsed: bool } }
+
+// Carga pdf.js bajo demanda (no aumenta peso de primera carga)
+let __pdfjsLoading = null;
+function ensurePdfJs(){
+  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  if (__pdfjsLoading) return __pdfjsLoading;
+  __pdfjsLoading = new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    s.onload = () => {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      resolve(window.pdfjsLib);
+    };
+    s.onerror = () => reject(new Error('No se pudo cargar pdf.js'));
+    document.head.appendChild(s);
+  });
+  return __pdfjsLoading;
+}
+
+function tycStatus(country, msg, type){
+  const el = document.getElementById(`tyc-status-${country}`);
+  if (!el) return;
+  if (!msg){ el.style.display = 'none'; return; }
+  const colors = {
+    info:    ['rgba(59,130,246,.15)', '#3b82f6'],
+    ok:      ['rgba(16,185,129,.15)', '#10b981'],
+    warn:    ['rgba(245,158,11,.15)', '#f59e0b'],
+    error:   ['rgba(239,68,68,.15)',  '#ef4444'],
+  };
+  const [bg, fg] = colors[type || 'info'];
+  el.style.display = 'block';
+  el.style.background = bg;
+  el.style.color = fg;
+  el.textContent = msg;
+}
+
+async function cargarTyC(country){
+  const url = (document.getElementById(`tyc-url-${country}`).value || '').trim();
+  if (!url){ tycStatus(country, '⚠️ Pega la URL del PDF', 'warn'); return; }
+  if (!/^https?:\/\//i.test(url)){ tycStatus(country, '⚠️ URL inválida (debe empezar con http/https)', 'warn'); return; }
+
+  tycStatus(country, '⏳ Cargando pdf.js...', 'info');
+  try {
+    const pdfjs = await ensurePdfJs();
+    tycStatus(country, '📥 Descargando PDF...', 'info');
+
+    const resp = await fetch(url, { mode: 'cors' });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const buf = await resp.arrayBuffer();
+
+    tycStatus(country, '📄 Extrayendo texto...', 'info');
+    const pdf = await pdfjs.getDocument({ data: buf }).promise;
+    let fullText = '';
+    for (let i = 1; i <= pdf.numPages; i++){
+      const page = await pdf.getPage(i);
+      const content = await page.getTextContent();
+      fullText += content.items.map(it => it.str).join(' ') + '\n';
+    }
+    parsearTyCDesdeTexto(country, fullText, url);
+  } catch (e) {
+    console.error('[TyC] cargarTyC error:', e);
+    const isCors = /Failed to fetch|CORS|NetworkError/i.test(e.message);
+    tycStatus(country,
+      isCors
+        ? `❌ Bloqueado por CORS. Abre la sección "pegar texto manualmente" más abajo.`
+        : `❌ Error: ${e.message}`,
+      'error');
+  }
+}
+
+function parsearTextoTyC(country){
+  const txt = (document.getElementById(`tyc-text-${country}`).value || '').trim();
+  if (!txt){ tycStatus(country, '⚠️ Pega el texto del TyC', 'warn'); return; }
+  parsearTyCDesdeTexto(country, txt, null);
+}
+
+/* ─────── PARSER REGEX ─────── */
+function parsearTyCDesdeTexto(country, rawText, sourceUrl){
+  // Log para debug — se ve en consola del browser (F12)
+  console.log('[TyC] rawText length:', rawText.length);
+  console.log('[TyC] rawText:', rawText);
+  try {
+    const tyc = parseTyCText(rawText, sourceUrl);
+    if (sourceUrl) tyc._source_url = sourceUrl;
+    TYC_STATE[country] = { tyc, ignored: new Set(), parsed: true };
+    renderReglasExtraidas(country);
+
+    // Sin vigencia detectada no se puede auditar todavía, pero el resto del TyC
+    // (tiers, reglas) ya está leído: se pide sólo lo que falta en vez de tirar
+    // todo el parseo a la basura.
+    const faltaVigencia = !tyc.ventana_relativa && (!tyc.fecha_inicio || !tyc.fecha_fin);
+    document.getElementById(`tyc-btn-audit-${country}`).disabled = faltaVigencia;
+    if (faltaVigencia){
+      tycStatus(country, '⚠️ El TyC no trae la vigencia en un formato reconocible. ' +
+                         'Escribí las fechas abajo y pulsá "Usar estas fechas" para auditar.', 'warn');
+    } else if (tyc.ventana_relativa){
+      tycStatus(country, `✓ TyC parseado — ${tyc.vigencia_origen}. El plazo de cada piloto ` +
+                         `lo calcula el backend desde SU primer servicio. Pulsá "Auditar piloto".`, 'ok');
+    } else {
+      tycStatus(country, '✓ TyC parseado. Revisa las reglas extraídas y pulsa "Auditar piloto".', 'ok');
+    }
+  } catch (e){
+    console.error('[TyC] parser error', e, '\nrawText:', rawText);
+    // Muestra preview del texto para diagnosticar
+    const preview = rawText.slice(0, 300).replace(/\s+/g,' ');
+    tycStatus(country, `❌ ${e.message}\n\nTexto detectado (primeros 300 chars):\n"${preview}..."\n\nAbre la consola del browser (F12 → Console) para ver el texto completo.`, 'error');
+  }
+}
+
+/* ─────── VIGENCIA DEL TyC ───────
+   Cada campaña arma su propio TyC y NO hay un formato fijo. Hasta junio todos
+   traían un bloque "VIGENCIA 2026-06-06 → 2026-06-12" y alcanzaba con buscar
+   fechas ISO. Desde julio eso dejó de ser cierto:
+     · TyC_Onboarding_CO (jul-08) trae UNA sola fecha, la del slug de campaña;
+     · TyC_Onboarding_Colombia (ago-04) no trae ninguna — el plazo es RELATIVO a
+       cada piloto: "siete (7) días calendario contados desde tu primer servicio
+       completado".
+   Por eso devuelve una de tres cosas, en orden de preferencia:
+     1. {fecha_inicio, fecha_fin}         — vigencia absoluta
+     2. {ventana_relativa:{dias, desde}}  — la calcula el backend por piloto
+     3. null                              — el analista la carga a mano
+
+   Los regex usan \s* (no \s+) entre tokens a propósito: pdf.js a veces entrega
+   el texto con las palabras pegadas y el denoise de arriba las deja así
+   ("díascalendariocontadosdesde"). Con \s* el mismo patrón sirve para las dos
+   formas y no hace falta mantener dos juegos de regex. */
+const TYC_MESES = { enero:1, febrero:2, marzo:3, abril:4, mayo:5, junio:6, julio:7,
+                    agosto:8, septiembre:9, setiembre:9, octubre:10, noviembre:11, diciembre:12 };
+const TYC_NUMEROS = { un:1, una:1, uno:1, dos:2, tres:3, cuatro:4, cinco:5, seis:6,
+                      siete:7, ocho:8, nueve:9, diez:10, once:11, doce:12, quince:15,
+                      veinte:20, treinta:30, sesenta:60, noventa:90 };
+
+function tycNum(txt){
+  const s = String(txt || '').toLowerCase().trim();
+  if (/^\d+$/.test(s)) return parseInt(s, 10);
+  return TYC_NUMEROS[s] || 0;
+}
+function tycISO(y, m, d){
+  return `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+}
+function tycSumarDias(iso, dias){
+  const dt = new Date(`${iso}T00:00:00Z`);
+  dt.setUTCDate(dt.getUTCDate() + dias);
+  return dt.toISOString().slice(0, 10);
+}
+
+function detectarVigencia(rawText, sourceUrl){
+  // Los PDF a veces parten las fechas ("2026 - 06 - 06"): se juntan antes de buscar.
+  const t = rawText.replace(/(\d)\s*-\s*(\d)/g, '$1-$2');
+
+  // 1a. Bloque VIGENCIA explícito — "VIGENCIA 2026-06-06 → 2026-06-12". Es el que
+  //     mandan los TyC que traen vigencia, y se busca primero porque es el único
+  //     lugar donde las dos fechas significan con seguridad inicio y fin.
+  const mVig = t.match(/vigencia\D{0,20}(\d{4}-\d{2}-\d{2})\D{1,20}?(\d{4}-\d{2}-\d{2})/i);
+  if (mVig && mVig[1] !== mVig[2])
+    return { fecha_inicio: mVig[1], fecha_fin: mVig[2], origen: 'bloque VIGENCIA del TyC' };
+
+  // 1b. Fechas ISO sueltas. Se toman la MÍNIMA y la MÁXIMA, no la primera y la
+  //     última: el slug de campaña ("arranca-con-toda-2026-06-06-meta1") repite la
+  //     fecha de inicio al final del documento y, leyendo por orden de aparición,
+  //     la vigencia terminaba cerrando el mismo día que abría.
+  const isos = [...t.matchAll(/(\d{4}-\d{2}-\d{2})(?:\s+(\d{1,2}:\d{2}(?::\d{2})?))?/g)]
+    .map(m => m[1] + (m[2] ? ' ' + (m[2].length === 5 ? m[2] + ':00' : m[2]) : ''));
+  if (isos.length >= 2){
+    const ordenadas = [...isos].sort();
+    const ini = ordenadas[0], fin = ordenadas[ordenadas.length - 1];
+    // Distintas: hay rango real. Iguales: es la misma fecha repetida (slug), no sirve.
+    if (ini.slice(0,10) !== fin.slice(0,10))
+      return { fecha_inicio: ini, fecha_fin: fin, origen: 'fechas ISO del TyC' };
+  }
+
+  // 2. Rango en lenguaje natural — "del 4 al 31 de agosto de 2026",
+  //    "del 4 de agosto al 31 de agosto de 2026".
+  const anioCtx = (t.match(/\b(20\d{2})\b/) || [])[1]
+               || (String(sourceUrl||'').match(/\b(20\d{2})-\d{2}-\d{2}\b/) || [])[1]
+               || String(new Date().getFullYear());
+  const MES = Object.keys(TYC_MESES).join('|');
+  const mRango = t.match(new RegExp(
+    'del?\\s*(\\d{1,2})\\s*(?:de\\s*(' + MES + ')\\s*)?(?:de\\s*(20\\d{2})\\s*)?' +
+    '(?:al?|hasta\\s*el)\\s*(\\d{1,2})\\s*de\\s*(' + MES + ')\\s*(?:de\\s*(20\\d{2}))?', 'i'));
+  if (mRango){
+    const [, d1, mes1, a1, d2, mes2, a2] = mRango;
+    const m2 = TYC_MESES[mes2.toLowerCase()];
+    const m1 = mes1 ? TYC_MESES[mes1.toLowerCase()] : m2;
+    return {
+      fecha_inicio: tycISO(a1 || a2 || anioCtx, m1, d1),
+      fecha_fin:    tycISO(a2 || a1 || anioCtx, m2, d2),
+      origen: 'fechas en texto del TyC',
+    };
+  }
+
+  // 3. Rango en dd/mm/yyyy — "06/06/2026 al 12/06/2026".
+  const dmy = [...t.matchAll(/\b(\d{1,2})[\/\-](\d{1,2})[\/\-](20\d{2})\b/g)]
+    .map(m => tycISO(m[3], m[2], m[1]));
+  if (dmy.length >= 2 && dmy[0] !== dmy[dmy.length-1])
+    return { fecha_inicio: dmy[0], fecha_fin: dmy[dmy.length-1], origen: 'fechas dd/mm/aaaa del TyC' };
+
+  // 4. VENTANA RELATIVA — el plazo corre desde el primer servicio de CADA piloto,
+  //    así que no hay fechas que extraer: la calcula el backend por driver_id.
+  //    "El plazo es de siete (7) días calendario contados desde tu primer servicio".
+  const mRel = t.match(new RegExp(
+    '(\\d{1,3}|' + Object.keys(TYC_NUMEROS).join('|') + ')\\s*(?:\\(\\s*\\d+\\s*\\)\\s*)?' +
+    'd[ií]as?\\s*(?:calendario|corridos|continuos|h[áa]biles)?\\s*' +
+    '(?:contados?\\s*)?(?:a\\s*partir\\s*de|desde)\\s*(?:tu|el|la|su)?\\s*' +
+    'primer[ao]?\\s*(?:servicio|viaje|carrera)', 'i'));
+  if (mRel){
+    const dias = tycNum(mRel[1]);
+    if (dias > 0 && dias <= 365)
+      return { ventana_relativa: { dias, desde: 'primer_servicio', cierre: 'fin_dia' },
+               origen: `plazo de ${dias} días desde el primer servicio` };
+  }
+  // Variante sin el número explícito: "tu primera semana" + "desde tu primer servicio".
+  if (/primera\s*semana/i.test(t) && /primer[ao]?\s*(?:servicio|viaje)\s*completad/i.test(t))
+    return { ventana_relativa: { dias: 7, desde: 'primer_servicio', cierre: 'fin_dia' },
+             origen: 'primera semana desde el primer servicio' };
+
+  // 5. Una sola fecha + duración — "arranca-con-toda-co-2026-07-07" + "7 días".
+  //    El inicio cuenta como día 1 (igual que los TyC con VIGENCIA: 06 → 12 = 7 días).
+  const unica = isos.length ? isos[0].slice(0,10) : (dmy[0] || null);
+  if (unica){
+    const mDur = t.match(/(?:durante|vigencia\s*de|plazo\s*de|por)\s*(\d{1,3}|una|dos|tres|siete)\s*(d[ií]as?|semanas?)/i);
+    if (mDur){
+      const n = tycNum(mDur[1]) * (/semana/i.test(mDur[2]) ? 7 : 1);
+      if (n > 0) return { fecha_inicio: unica, fecha_fin: tycSumarDias(unica, n - 1),
+                          origen: `fecha del TyC + ${n} días de vigencia` };
+    }
+  }
+
+  return null;   // → la carga el analista a mano
+}
+
+function parseTyCText(rawText, sourceUrl){
+  // pdf.js extrae texto con espacios entre letras: "P ica p", "M e n s aje r ía".
+  // Heurística: en el PDF las palabras reales están separadas por 2+ espacios,
+  // las pseudo-palabras (letra-espacio-letra-espacio…) por 1 espacio.
+  // Algoritmo: split por \s{2,} → cada chunk; si el chunk tiene 3+ tokens con
+  // promedio de longitud ≤2.5, es pseudo-palabra → colapsar.
+  const denoise = s => s.split(/\s{2,}/).map(chunk => {
+    const tokens = chunk.trim().split(/\s+/);
+    if (tokens.length >= 3){
+      const avg = tokens.reduce((a,t) => a + t.length, 0) / tokens.length;
+      if (avg <= 2.5) return tokens.join('');
+    }
+    return chunk.trim();
+  }).join(' ');
+
+  const denoised = denoise(rawText);
+  const text     = denoised.replace(/\s+/g, ' ').trim();
+
+  const out = {
+    nombre:                 null,
+    id_campana:             null,
+    pais:                   'Colombia',
+    fecha_inicio:           null,
+    fecha_fin:              null,
+    tiers:                  [],
+    servicios_validos:      [],
+    requiere_inactividad:   false,
+    dias_inactividad:       0,
+    excluye_picap_max:      false,
+    distancia_minima_m:     0,
+    anula_pasajero_repetido: false,
+    mensajeria_no_corp:     false,
+    es_diario:              false,   // v3.3.117: bono por día (escalón se reinicia cada día)
+    _raw_excerpt:           rawText.slice(0, 500),
+  };
+
+  // Nombre — todos los candidatos "¡Algo!" en texto denoised; elijo el primero
+  // con minúsculas (texto natural, no encabezado de pseudo-letras)
+  const nameCandidates = [...text.matchAll(/¡\s*([^!¡]{5,100}?)\s*!/g)]
+    .map(m => m[1].replace(/\s+/g,' ').trim())
+    .filter(s => /[a-záéíóúñ]/.test(s));
+  if (nameCandidates.length) out.nombre = nameCandidates[0];
+
+  // ID campaña (24 hex chars)
+  const mId = rawText.match(/\b([a-f0-9]{24})\b/i);
+  if (mId) out.id_campana = mId[1];
+
+  // País
+  if (/m[eé]xico|MX\b/i.test(text)) out.pais = 'México';
+  else if (/nicaragua|NI\b/i.test(text)) out.pais = 'Nicaragua';
+  else out.pais = 'Colombia';
+
+  // Vigencia — absoluta, relativa al piloto, o ninguna (ver detectarVigencia)
+  const vig = detectarVigencia(rawText, sourceUrl);
+  if (vig){
+    out.fecha_inicio     = vig.fecha_inicio     || null;
+    out.fecha_fin        = vig.fecha_fin        || null;
+    out.ventana_relativa = vig.ventana_relativa || null;
+    out.vigencia_origen  = vig.origen;
+  }
+
+  // Tiers — varias estrategias (de más específica a más amplia)
+  const seen = new Set();
+  const pushTier = (count, bono) => {
+    if (count <= 0 || count > 500 || bono <= 1000) return;
+    const k = `${count}:${bono}`;
+    if (seen.has(k)) return;
+    seen.add(k);
+    out.tiers.push({ count, bono });
+  };
+
+  // Estrategia 1a: "X viajes ... 50.000 COP" o "X viajes ... $50,000" (con/sin $, monto con miles)
+  // Cifras de la forma 50.000 / 50,000 / 1.500.000 / $50.000
+  const MONEY = '(?:\\$\\s*)?(\\d{1,3}(?:[\\.,]\\d{3})+)\\s*(?:COP|MXN|NIO|pesos)?';
+  [...rawText.matchAll(new RegExp('(\\d{1,3})\\s*(?:viajes?|servicios?|carreras?|trayectos?|entregas?)[\\s\\S]{0,100}?' + MONEY, 'gi'))]
+    .forEach(m => pushTier(parseInt(m[1],10), parseInt(m[2].replace(/[.,]/g,''),10)));
+
+  // Estrategia 1b: monto antes — "50.000 COP ... 20 viajes" (orden inverso)
+  if (out.tiers.length === 0){
+    [...rawText.matchAll(new RegExp(MONEY + '[\\s\\S]{0,100}?(\\d{1,3})\\s*(?:viajes?|servicios?|carreras?|trayectos?)', 'gi'))]
+      .forEach(m => pushTier(parseInt(m[2],10), parseInt(m[1].replace(/[.,]/g,''),10)));
+  }
+
+  // Estrategia 3: tabla — "20 ... 50.000" sin palabra clave (números pequeños + montos grandes en la misma línea/celda)
+  if (out.tiers.length === 0){
+    rawText.split(/[\n\r]+/).forEach(line => {
+      const ms = [...line.matchAll(/\b(\d{1,3})\b[^\d]{1,30}\$?\s*([\d]{1,3}[\.,][\d]{3,})/g)];
+      ms.forEach(m => {
+        const c = parseInt(m[1],10), b = parseInt(m[2].replace(/[.,]/g,''),10);
+        if (c >= 5 && c <= 200 && b >= 10000) pushTier(c, b);
+      });
+    });
+  }
+
+  // Estrategia 4 (fallback): "bono de hasta $X" — bono único sin escalones
+  if (out.tiers.length === 0){
+    const mBonoUnico = rawText.match(/(?:bono|pi-?bono|premio|gana(?:r)?)\s+(?:extra\s+)?(?:de\s+)?(?:hasta\s+)?\$?\s*([\d.,]+)\s*(?:COP|MXN|NIO|pesos)?/i);
+    if (mBonoUnico){
+      const bono = parseInt(mBonoUnico[1].replace(/[.,]/g,''),10);
+      if (bono >= 10000){
+        // Bono único — asignamos un "1 servicio" para que el sistema lo trate como 1 tier mínimo
+        pushTier(1, bono);
+      }
+    }
+  }
+  out.tiers.sort((a,b) => a.count - b.count);
+
+  // Servicios válidos — heurística por palabras conocidas
+  // v3.3.139: se suman las modalidades que listan los TyC nuevos (Moto VIP,
+  // Rapidín, Subasta, Picap Carro). Sin ellas, un TyC que las acepta dejaba esos
+  // servicios afuera del conteo y el piloto salía NO GANA por servicios que sí
+  // le contaban. El backend matchea por la PRIMERA palabra de cada nombre contra
+  // service_types, así que "Moto VIP" entra por 'moto' y "Picap Carro" por 'picap'.
+  const serviciosKnown = ['Espero tranqui','Mensajería','Mensajeria','Picap Moto','Picap Auto',
+                          'Picap MAX','PicapMAX','Recoge y Lleva','Vuelve y',
+                          'Moto VIP','MotoVIP','Rapidín','Rapidin','Subasta','Picap Carro'];
+  // \s* y no \s+: con el texto que devuelve pdf.js las palabras a veces llegan
+  // pegadas ("PicapMoto") y así el mismo patrón sirve para las dos formas.
+  serviciosKnown.forEach(s => {
+    if (new RegExp(s.replace(/ /g,'\\s*'), 'i').test(text)) out.servicios_validos.push(s);
+  });
+  if (out.servicios_validos.length === 0) out.servicios_validos = ['Picap Moto'];
+
+  // Reglas
+  out.excluye_picap_max       = /(excluy|no aplica|no v[aá]lid).{0,40}picap\s*max/i.test(text);
+  out.mensajeria_no_corp      = /mensajer[ií]a.{0,60}(no\s+corporativa|no\s+empresarial|sin\s+empresa)/i.test(text)
+                              || /(no\s+corporativa|excluye\s+empresa).{0,40}mensajer/i.test(text);
+  out.anula_pasajero_repetido = /(no\s+(se\s+)?(repit|cuent).{0,30}pasajer|pasajero[^.]{0,30}repetid|mismo\s+pasajero)/i.test(text);
+
+  const mInac = text.match(/(?:inactiv|sin\s+actividad).{0,40}?(\d{1,3})\s*d[ií]as/i);
+  if (mInac){ out.requiere_inactividad = true; out.dias_inactividad = parseInt(mInac[1],10); }
+
+  const mDist = text.match(/(?:distancia\s+m[ií]nima|trayecto\s+m[ií]nimo|m[ií]nimo\s+de\s+distancia).{0,30}?(\d{2,5})\s*m(?:etros)?/i);
+  if (mDist) out.distancia_minima_m = parseInt(mDist[1],10);
+
+  // v3.3.117: bono DIARIO — el escalón se calcula por día y se suma cada día que gane.
+  // Señales: "el contador se reinicia cada día", "en un mismo día", "un Pi-Bono por día",
+  // "cada día que alcances", "X viajes hoy".
+  out.es_diario = /(reinicia\s+cada\s+d[ií]a|en\s+un\s+mismo\s+d[ií]a|un\s+mismo\s+d[ií]a|(?:bono|pi-?bono)[^.]{0,25}por\s+d[ií]a|cada\s+d[ií]a\s+que\s+(?:llegues|alcances)|viajes?\s+hoy)/i.test(text);
+
+  // Validación mínima. La vigencia NO es obligatoria acá: si no se detectó, el
+  // TyC se muestra igual y la pantalla pide las fechas a mano (parsearTyCDesdeTexto).
+  // Antes esto tiraba error y el auditor quedaba inutilizable con cualquier TyC
+  // que no trajera fechas ISO — que hoy son la mayoría.
+  if (out.tiers.length === 0)
+    throw new Error('No se encontraron tiers (cantidad de servicios + bono $).');
+
+  return out;
+}
+
+/* ─────── RENDER REGLAS EXTRAÍDAS ─────── */
+function renderReglasExtraidas(country){
+  const state = TYC_STATE[country];
+  if (!state) return;
+  const tyc = state.tyc;
+  const fmt$ = n => '$' + (n||0).toLocaleString('es-CO');
+
+  const filaRegla = (key, label, valor, activa) => `
+    <label class="tyc-rule${activa ? '' : ' tyc-rule-off'}">
+      <input type="checkbox" data-rule="${key}"
+        ${state.ignored.has(key) ? 'checked' : ''}
+        ${activa ? '' : 'disabled'}
+        onchange="toggleReglaTyC('${country}','${key}', this.checked)">
+      <div class="tyc-rule-body">
+        <div class="tyc-rule-label">${label}</div>
+        <div class="tyc-rule-value">${valor}</div>
+      </div>
+      <span class="tyc-rule-tag">${activa ? 'aplica' : 'no aplica'}</span>
+    </label>`;
+
+  // La vigencia se muestra distinto según de dónde salió: un plazo relativo no
+  // tiene fechas que mostrar acá (dependen del piloto y las calcula el backend),
+  // y si no se detectó ninguna hay que pedirla en pantalla.
+  const vigenciaHtml = tyc.ventana_relativa
+    ? `<div><b>Vigencia:</b> ⏱ ${tyc.ventana_relativa.dias} días calendario desde el primer
+         servicio completado de CADA piloto — se calcula al auditar
+         <span style="color:var(--text-muted)">(${tyc.vigencia_origen})</span></div>`
+    : (tyc.fecha_inicio && tyc.fecha_fin)
+      ? `<div><b>Vigencia:</b> ${tyc.fecha_inicio} → ${tyc.fecha_fin}
+           <span style="color:var(--text-muted)">(${tyc.vigencia_origen || 'del TyC'})</span></div>`
+      : `<div><b>Vigencia:</b> <span style="color:var(--amber,#d97706)">no detectada — cargala abajo</span></div>`;
+
+  const manualHtml = (tyc.ventana_relativa || (tyc.fecha_inicio && tyc.fecha_fin)) ? '' : `
+      <div class="tyc-manual" style="margin-top:10px;padding:10px;border:1px dashed var(--border);border-radius:6px">
+        <div style="font-size:12px;margin-bottom:6px">
+          ⚠️ Este TyC no trae la vigencia en un formato reconocible. Escribila a mano
+          (queda registrado que las fechas son manuales):
+        </div>
+        <div class="cs-row" style="gap:8px;flex-wrap:wrap">
+          <label>Inicio:</label>
+          <input type="date" id="tyc-vig-ini-${country}" value="${tyc.fecha_inicio ? tyc.fecha_inicio.slice(0,10) : ''}">
+          <label>Fin:</label>
+          <input type="date" id="tyc-vig-fin-${country}" value="${tyc.fecha_fin ? tyc.fecha_fin.slice(0,10) : ''}">
+          <button class="btn-search" onclick="aplicarVigenciaManual('${country}')">📅 Usar estas fechas</button>
+        </div>
+      </div>`;
+
+  const html = `
+    <div class="tyc-card">
+      <div class="tyc-card-head">📄 Estructura extraída del TyC</div>
+      <div class="tyc-meta">
+        <div><b>Nombre:</b> ${tyc.nombre || '<i>(no detectado)</i>'}</div>
+        <div><b>ID campaña:</b> ${tyc.id_campana || '<i>(no detectado)</i>'}</div>
+        <div><b>País:</b> ${tyc.pais}</div>
+        ${vigenciaHtml}
+        ${manualHtml}
+        <div><b>Servicios válidos:</b> ${tyc.servicios_validos.join(', ')}</div>
+        <div><b>Tipo de bono:</b> ${tyc.es_diario ? '📅 Diario (escalón por día, se suma cada día)' : '📈 Acumulado en el periodo'}</div>
+      </div>
+      <div class="tyc-tiers">
+        <b>Tiers:</b>
+        ${tyc.tiers.map(t => `<span class="tyc-tier-chip">${t.count}v → ${fmt$(t.bono)}</span>`).join(' ')}
+      </div>
+      <div class="tyc-rules-head">⚙️ Reglas — marca el checkbox para <b>IGNORAR</b>:</div>
+      ${filaRegla('inactividad',        'Inactividad previa requerida',
+                  tyc.requiere_inactividad ? `${tyc.dias_inactividad} días` : '—',
+                  tyc.requiere_inactividad)}
+      ${filaRegla('distancia',          'Distancia mínima por servicio',
+                  tyc.distancia_minima_m > 0 ? `${tyc.distancia_minima_m} m` : '—',
+                  tyc.distancia_minima_m > 0)}
+      ${filaRegla('mensajeria_no_corp', 'Mensajería sin empresa (no corporativa)',
+                  tyc.mensajeria_no_corp ? 'sí' : '—', tyc.mensajeria_no_corp)}
+      ${filaRegla('pasajero_repetido',  'Anula pasajero repetido',
+                  tyc.anula_pasajero_repetido ? 'sí' : '—', tyc.anula_pasajero_repetido)}
+      ${filaRegla('picap_max',          'Excluye Picap MAX',
+                  tyc.excluye_picap_max ? 'sí' : '—', tyc.excluye_picap_max)}
+    </div>`;
+  document.getElementById(`tyc-reglas-${country}`).innerHTML = html;
+}
+
+/* Vigencia cargada a mano — para los TyC cuyo formato el parser no reconoce.
+   Queda marcada como manual en el payload para que el veredicto lo muestre y
+   nadie confunda una fecha escrita a ojo con una leída del documento. */
+function aplicarVigenciaManual(country){
+  const state = TYC_STATE[country];
+  if (!state) return;
+  const ini = (document.getElementById(`tyc-vig-ini-${country}`).value || '').trim();
+  const fin = (document.getElementById(`tyc-vig-fin-${country}`).value || '').trim();
+  if (!ini || !fin){ tycStatus(country, '⚠️ Cargá las dos fechas.', 'warn'); return; }
+  if (ini > fin){ tycStatus(country, '⚠️ La fecha de inicio es posterior a la de fin.', 'warn'); return; }
+
+  state.tyc.fecha_inicio    = `${ini} 00:00:00`;
+  state.tyc.fecha_fin       = `${fin} 23:59:59`;
+  state.tyc.vigencia_origen = 'fechas cargadas a mano';
+  state.tyc.vigencia_manual = true;
+  renderReglasExtraidas(country);
+  document.getElementById(`tyc-btn-audit-${country}`).disabled = false;
+  tycStatus(country, `✓ Vigencia manual ${ini} → ${fin}. Ya podés auditar.`, 'ok');
+}
+
+function toggleReglaTyC(country, key, ignored){
+  const state = TYC_STATE[country];
+  if (!state) return;
+  if (ignored) state.ignored.add(key); else state.ignored.delete(key);
+}
+
+/* ─────── AUDITAR (manda al backend) ─────── */
+async function auditarTyC(country){
+  const state = TYC_STATE[country];
+  if (!state || !state.parsed){ tycStatus(country, '⚠️ Carga primero un TyC.', 'warn'); return; }
+  const driver_id = (document.getElementById(`tyc-driver-${country}`).value || '').trim();
+  if (!/^[a-f0-9]{24}$/i.test(driver_id)){
+    tycStatus(country, '⚠️ driver_id debe ser hex de 24 caracteres', 'warn'); return;
+  }
+
+  const btn = document.getElementById(`tyc-btn-audit-${country}`);
+  btn.disabled = true; btn.textContent = '⏳ Auditando...';
+  tycStatus(country, '🔎 Consultando ClickHouse...', 'info');
+
+  try {
+    const hdrs = { 'Content-Type':'application/json' };
+    const tok = AUTH_TOKEN(); if (tok) hdrs['X-Token'] = tok;
+    // v3.3.97: pasar override del ID de campaña si el user lo llenó
+    const override = (document.getElementById(`tyc-campaign-override-${country}`)?.value || '').trim();
+    const tycPayload = { ...state.tyc };
+    if (override) tycPayload.campaign_id_override = override;
+    const r = await fetch(`${API_BASE}/api/campaign_validator/auditar_tyc`, {
+      method:  'POST',
+      headers: hdrs,
+      body:    JSON.stringify({
+        tyc:           tycPayload,
+        driver_id:     driver_id,
+        ignored_rules: Array.from(state.ignored),
+      })
+    });
+    const data = await r.json();
+    if (!r.ok || !data.ok) throw new Error(data.error || `HTTP ${r.status}`);
+    renderVeredicto(country, data, driver_id);
+    tycStatus(country, '✓ Auditoría completada', 'ok');
+  } catch (e){
+    console.error('[TyC] auditarTyC error', e);
+    tycStatus(country, `❌ ${e.message}`, 'error');
+  } finally {
+    btn.disabled = false; btn.textContent = '⚖️ Auditar piloto';
+  }
+}
+
+function renderVeredicto(country, d, driver_id){
+  const gana = d.veredicto === 'GANA';
+  const fmt$ = n => '$' + (Number(n) || 0).toLocaleString('es-CO');
+  const c    = d.conteos || {};
+  const pc   = d.pago_comparacion || {};
+  const ca   = d.campanas_asociadas || {};
+  const tr   = d.tiers_resumen || {};
+  const tmin = tr.tier_minimo || {};
+  const tmax = tr.tier_maximo || {};
+
+  // Color del estado de pago
+  const estadoCls = (pc.diferencia > 0) ? 'pago-sobre'
+                  : (pc.diferencia < 0) ? 'pago-sub'
+                  : (pc.pagado > 0)     ? 'pago-ok'
+                  : 'pago-pendiente';
+
+  // Render lista de campañas asociadas
+  const campanasRows = (ca.list || []).map(x => `
+    <tr>
+      <td class="mono">${x.campaign_id}</td>
+      <td>${x.campaign_name || '<i>(sin nombre)</i>'}</td>
+    </tr>`).join('');
+
+  // v3.3.117: desglose de bono DIARIO (escalón por día, se suma cada día)
+  const bd = d.bono_diario || {};
+  const bonoDiarioHtml = bd.es_diario ? `
+    <details class="tyc-verdict-detail" open>
+      <summary>📅 Bono por día — escalón diario (${bd.dias_con_bono || 0} de ${bd.dias_con_servicios || 0} día(s) con bono → <b>${fmt$(bd.total)}</b>)</summary>
+      <div style="font-size:11px;color:var(--text-muted);margin:4px 0">
+        El escalón se calcula por la cantidad de viajes de <b>cada día</b> (no se acumula entre días). El bono total es la suma de lo ganado cada día.
+      </div>
+      <table class="tyc-mini-table">
+        <thead><tr><th>Día</th><th># Servicios válidos</th><th>Bono del día</th></tr></thead>
+        <tbody>${(bd.por_dia || []).map(x => `
+          <tr>
+            <td class="mono">${x.dia}</td>
+            <td>${x.servicios}</td>
+            <td>${x.bono > 0 ? '<b>'+fmt$(x.bono)+'</b>' : '<span style="color:#94a3b8">— (no llegó al mínimo)</span>'}</td>
+          </tr>`).join('')}</tbody>
+      </table>
+    </details>` : '';
+
+  // Render lista de pagos (flags: post-periodo y match familia)
+  const pagosRows = (pc.pagos_list || []).map(p => `
+    <tr style="${p.post_periodo ? '' : 'opacity:.55;background:rgba(245,158,11,.06)'}">
+      <td class="mono">${p.campaign_id}</td>
+      <td>${fmt$(p.amount_cop)}</td>
+      <td>${(p.fecha || '').substring(0,19).replace('T',' ')}</td>
+      <td>${p.post_periodo ? '<span style="color:#10b981;font-weight:700">✓ Post</span>' : '<span style="color:#f59e0b">⚠ Durante</span>'}</td>
+      <td>${p.in_familia ? '<span style="color:#10b981;font-weight:700">✓ Sí</span>' : '<span style="color:#94a3b8">— No</span>'}</td>
+    </tr>`).join('');
+
+  // v3.3.139: periodo REALMENTE auditado. Con ventana relativa cada piloto tiene
+  // el suyo (cuenta desde SU primer servicio), así que sin mostrarlo el veredicto
+  // no se puede revisar: dos pilotos con el mismo TyC se auditan en rangos distintos.
+  const pa = d.periodo_auditado || {};
+  const periodoHtml = pa.desde ? `
+      <div class="tyc-periodo" style="margin:8px 0;padding:8px 10px;border-radius:6px;
+           background:rgba(124,58,237,.08);font-size:12px">
+        <b>Periodo auditado:</b> ${pa.desde} → ${pa.hasta}
+        ${pa.relativa ? `<span style="color:var(--text-muted)"> · ${pa.dias} días desde el primer servicio del piloto</span>` : ''}
+        ${pa.manual ? `<span style="color:var(--amber,#d97706)"> · fechas cargadas a mano</span>` : ''}
+        ${pa.nota ? `<div style="color:var(--text-muted);margin-top:3px">${pa.nota}</div>` : ''}
+      </div>` : (pa.nota ? `
+      <div class="tyc-periodo" style="margin:8px 0;padding:8px 10px;border-radius:6px;
+           background:rgba(245,158,11,.10);font-size:12px">⚠️ ${pa.nota}</div>` : '');
+
+  const html = `
+    <div class="tyc-card tyc-verdict ${gana ? 'gana' : 'noGana'}">
+      <div class="tyc-verdict-head">
+        ${gana ? '✅ GANA' : '❌ NO GANA'}
+        <span class="tyc-verdict-driver">${driver_id}</span>
+      </div>
+      <div class="tyc-verdict-reason">${d.razon_veredicto || ''}</div>
+      ${periodoHtml}
+
+      <div class="tyc-verdict-grid">
+        <div><b>Tier alcanzado</b><br>${d.tier_alcanzado}</div>
+        <div><b>Servicios válidos del piloto</b><br>${c.servicios_validos_finales || 0}<span style="font-size:10px;color:var(--text-muted)"> ${bd.es_diario ? 'en total (se cuentan por día)' : '/ ' + (tmax.count || 0) + ' (máx campaña)'}</span></div>
+        <div><b>Tier mínimo${bd.es_diario ? ' (por día)' : ''}</b><br>${tmin.count || 0}v → ${fmt$(tmin.bono)}</div>
+        <div><b>Tier máximo${bd.es_diario ? ' (por día)' : ''}</b><br>${tmax.count || 0}v → ${fmt$(tmax.bono)}</div>
+      </div>
+
+      <!-- v3.3.97: comparación pago -->
+      <div class="tyc-pago-box ${estadoCls}">
+        <div class="tyc-pago-row">
+          <div><span class="tyc-pago-lbl">Bono debido</span><br><span class="tyc-pago-val">${fmt$(pc.debido)}</span></div>
+          <div><span class="tyc-pago-lbl">Pagado realmente</span><br><span class="tyc-pago-val">${fmt$(pc.pagado)}</span> <span style="font-size:10px;color:var(--text-muted)">(${pc.pagos_count || 0} tx)</span></div>
+          <div><span class="tyc-pago-lbl">Diferencia</span><br><span class="tyc-pago-val">${(pc.diferencia >= 0 ? '+' : '') + fmt$(pc.diferencia)}</span></div>
+          <div><span class="tyc-pago-lbl">Estado</span><br><span class="tyc-pago-val">${pc.estado || '—'}</span></div>
+        </div>
+      </div>
+
+      ${bonoDiarioHtml}
+
+      <details class="tyc-verdict-detail" open>
+        <summary>Ver desglose de conteos</summary>
+        <ul>
+          <li>Total servicios status_cd=4 en periodo (piloto): <b>${c.total_servicios_status4_en_periodo || 0}</b></li>
+          <li>Tras filtro de tipo de servicio válido: <b>${c.servicios_tipo_pais_validos || 0}</b></li>
+          <li>Servicios válidos finales (piloto): <b>${c.servicios_validos_finales || 0}</b></li>
+          <li>País / moneda del piloto: <b>${c.pais_piloto || '—'} / ${c.moneda_piloto || '—'}</b></li>
+          <li>Servicios necesarios para tier mínimo (campaña): <b>${tmin.count || 0}</b></li>
+          <li>Servicios necesarios para tier máximo (campaña): <b>${tmax.count || 0}</b></li>
+          <li>Servicios en inactividad previa: <b>${c.servicios_en_inactividad_previa || 0}</b></li>
+          <li>Pasajeros repetidos: <b>${c.pasajeros_repetidos || 0}</b></li>
+        </ul>
+        ${d.reglas_ignoradas?.length ? `<div style="margin-top:6px;font-size:11px;color:var(--text-muted)">Reglas ignoradas: ${d.reglas_ignoradas.join(', ')}</div>` : ''}
+      </details>
+
+      ${ca.count ? `
+      <details class="tyc-verdict-detail" open>
+        <summary>Campañas asociadas al TyC (${ca.count})</summary>
+        <table class="tyc-mini-table">
+          <thead><tr><th>ID Campaña</th><th>Nombre</th></tr></thead>
+          <tbody>${campanasRows}</tbody>
+        </table>
+      </details>` : `
+      <div style="margin-top:8px;padding:8px;background:rgba(245,158,11,.1);border-radius:6px;font-size:11px;color:#b45309">
+        ⚠️ No se encontraron campañas conectadas al TyC. Prueba pegar el slug en "ID Campaña (override)" — ej: <code>vuelve-y-llevate-el-bono-2026-06-06</code>
+      </div>`}
+
+      ${(pc.pagos_count || 0) > 0 ? `
+      <details class="tyc-verdict-detail" open>
+        <summary>Pagos al piloto en el rango (${pc.pagos_count} total · <b>${pc.pagos_post_periodo_count || 0} post-periodo cuentan</b>)</summary>
+        <div style="font-size:11px;color:var(--text-muted);margin:4px 0">
+          ⚠ Solo los pagos POST fecha_fin del TyC cuentan para "Pagado realmente" — los pagos durante el periodo son anticipos/reversales/otras promos.
+        </div>
+        <table class="tyc-mini-table">
+          <thead><tr><th>ID Campaña</th><th>Monto</th><th>Fecha</th><th>Tipo</th><th>Match familia</th></tr></thead>
+          <tbody>${pagosRows}</tbody>
+        </table>
+      </details>` : ''}
+    </div>`;
+  document.getElementById(`tyc-veredicto-${country}`).innerHTML = html;
+}
+</script>
+
+<!-- ══ LUNAR INTERACTIVE BACKGROUND ENGINE (Three.js WebGL) ═══════════ -->
+<!-- Puerto vanilla del componente React Three Fiber "LunarGravityCard":
+     luna texturizada + anillo de partículas (shader de revelado + gravedad
+     de asteroides) + cinturón de asteroides instanciado. La luna se ubica a
+     la DERECHA para no quedar tapada por las tarjetas de país (izquierda).
+     Clic en la luna → libera su órbita. -->
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+(function(){
+  const canvas = document.getElementById('moon-canvas');
+  if(!canvas) return;
+
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ── Parámetros ajustables ──────────────────────────────────────────
+  const RADIUS         = 2.0;                     // radio lunar (unidades)
+  const PARTICLES      = reduce ? 6000 : 45000;   // partículas del anillo
+  const AST            = 75;                       // asteroides masivos
+  const MOON_TEX_URL   = 'https://raw.githubusercontent.com/mrdoob/three.js/master/examples/textures/planets/moon_1024.jpg';
+
+  let renderer, scene, camera;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true, powerPreference:'high-performance' });
+  } catch(e){
+    console.warn('[moon] WebGL no disponible, se mantiene el fondo por CSS.', e);
+    canvas.style.display = 'none';
+    return;
+  }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setClearColor(0x000000, 0);           // transparente → deja ver el gradiente del body
+  renderer.outputColorSpace   = THREE.SRGBColorSpace;
+  renderer.toneMapping        = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.0;
+
+  scene  = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera(45, 2, 0.1, 100);
+
+  // Entorno tipo "city" aproximado (RoomEnvironment → IBL, sin HDR externo)
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+  // ── Luces (equivalentes al componente) ─────────────────────────────
+  scene.add(new THREE.AmbientLight(0xffffff, 0.02));
+  const key = new THREE.DirectionalLight(0xffffff, 1.5);
+  key.position.set(8, 5, 5);
+  scene.add(key);
+  const fill = new THREE.DirectionalLight(0x4a90e2, 0.15);
+  fill.position.set(-5, -3, -5);
+  scene.add(fill);
+
+  // Grupo raíz con la inclinación del componente (<group rotation={[PI/8,0,0]}>)
+  const root = new THREE.Group();
+  root.rotation.x = Math.PI / 8;
+  scene.add(root);
+
+  // ── Textura lunar (con fallback procedural si el CDN falla) ─────────
+  const texLoader = new THREE.TextureLoader();
+  texLoader.setCrossOrigin('anonymous');
+  const moonTex = texLoader.load(
+    MOON_TEX_URL,
+    (t) => { t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; },
+    undefined,
+    () => {
+      // Fallback: textura gris con ruido para que la luna nunca quede plana
+      const c = document.createElement('canvas'); c.width = c.height = 256;
+      const g = c.getContext('2d');
+      g.fillStyle = '#8a8f98'; g.fillRect(0,0,256,256);
+      for(let i=0;i<4000;i++){
+        const s = Math.random()*3;
+        g.fillStyle = 'rgba(0,0,0,'+(Math.random()*0.25)+')';
+        g.beginPath(); g.arc(Math.random()*256, Math.random()*256, s, 0, Math.PI*2); g.fill();
+      }
+      moonTex.image = c; moonTex.needsUpdate = true;
+    }
+  );
+  moonTex.colorSpace = THREE.SRGBColorSpace;
+
+  // ── Luna ────────────────────────────────────────────────────────────
+  const moon = new THREE.Mesh(
+    new THREE.SphereGeometry(RADIUS, 64, 64),
+    new THREE.MeshStandardMaterial({ map:moonTex, bumpMap:moonTex, bumpScale:0.02, roughness:0.8, metalness:0.1 })
+  );
+  root.add(moon);
+
+  // ── Anillo de partículas ────────────────────────────────────────────
+  const ringPositions = new Float32Array(PARTICLES * 3);
+  const ringColors    = new Float32Array(PARTICLES * 3);
+  const ringRandoms   = new Float32Array(PARTICLES);
+  for(let i=0;i<PARTICLES;i++){
+    const angle = Math.random() * Math.PI * 2;
+    const rDist = Math.pow(Math.random(), 1.5);
+    const radius = 2.2 + rDist * 2.2;
+    const thickness = 0.4 - (rDist * 0.2);
+    const ySpread = (Math.random() + Math.random() + Math.random() - 1.5);
+    const y = ySpread * thickness;
+
+    ringPositions[i*3]   = Math.cos(angle) * radius;
+    ringPositions[i*3+1] = y;
+    ringPositions[i*3+2] = Math.sin(angle) * radius;
+
+    const intensity = 1.0 - rDist;
+    const paletteType = Math.random();
+    let baseR, baseG, baseB;
+    if (paletteType < 0.80)      { baseR = 0.25; baseG = 0.30; baseB = 0.35; } // azul-gris
+    else if (paletteType < 0.92) { baseR = 0.0;  baseG = 0.6;  baseB = 0.8;  } // teal
+    else                         { baseR = 0.6;  baseG = 0.2;  baseB = 0.8;  } // violeta
+
+    baseR = Math.min(1, Math.max(0, baseR + (Math.random()-0.5)*0.1));
+    baseG = Math.min(1, Math.max(0, baseG + (Math.random()-0.5)*0.1));
+    baseB = Math.min(1, Math.max(0, baseB + (Math.random()-0.5)*0.1));
+
+    const sparkle = Math.random() > 0.95 ? 2.5 : 1.0;
+    ringColors[i*3]   = baseR * intensity * sparkle;
+    ringColors[i*3+1] = baseG * intensity * sparkle;
+    ringColors[i*3+2] = baseB * intensity * sparkle;
+    ringRandoms[i] = Math.random();
+  }
+
+  const ringGeo = new THREE.BufferGeometry();
+  ringGeo.setAttribute('position', new THREE.BufferAttribute(ringPositions, 3));
+  ringGeo.setAttribute('color',    new THREE.BufferAttribute(ringColors, 3));
+  ringGeo.setAttribute('aRandom',  new THREE.BufferAttribute(ringRandoms, 1));
+
+  // Uniforms compartidos con el shader
+  const uProgress  = { value: 0 };
+  const uAsteroids = { value: new Float32Array(AST * 4) }; // asteroides en espacio LOCAL del anillo
+  const uTime      = { value: 0 };
+
+  const ringMat = new THREE.PointsMaterial({
+    size: reduce ? 0.03 : 0.02,
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.85,
+    sizeAttenuation: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  ringMat.onBeforeCompile = (shader) => {
+    shader.uniforms.uProgress  = uProgress;
+    shader.uniforms.uAsteroids = uAsteroids;
+    shader.uniforms.time       = uTime;
+
+    shader.vertexShader = `
+      uniform float uProgress;
+      uniform vec4 uAsteroids[75];
+      uniform float time;
+      attribute float aRandom;
+      varying float vProgress;
+      ${shader.vertexShader}
+    `;
+
+    shader.vertexShader = shader.vertexShader.replace(
+      `#include <begin_vertex>`,
+      `
+      vec3 transformed = vec3(position);
+
+      float angle = atan(transformed.x, transformed.z);
+      float normalizedAngle = abs(angle) / 3.14159265359;
+      float spawnThreshold = 1.0 - normalizedAngle;
+
+      float progressValue = (uProgress * 1.4) - spawnThreshold;
+      float particleProgress = smoothstep(0.0, 0.4, progressValue);
+      vProgress = particleProgress;
+
+      transformed.y += sin(angle * 10.0 + time) * 0.05 * aRandom;
+
+      if (uProgress > 0.5) {
+        for(int i = 0; i < 75; i++) {
+          vec4 astData = uAsteroids[i];
+          vec3 delta = transformed - astData.xyz;
+          float dist = length(delta);
+          float rad = astData.w * 2.0 + 0.15;
+          if (dist < rad) {
+             float force = pow((rad - dist) / rad, 2.0);
+             transformed += normalize(delta) * force * 0.4;
+             transformed.y += force * 0.20 * (aRandom - 0.5);
+          }
+        }
+      }
+
+      float swirl = (1.0 - particleProgress) * 4.0;
+      float s = sin(swirl);
+      float c = cos(swirl);
+      transformed.xz = mat2(c, -s, s, c) * transformed.xz;
+
+      transformed.y += (1.0 - particleProgress) * (transformed.y >= 0.0 ? 1.0 : -1.0);
+
+      vec3 moonSurface = normalize(transformed) * 2.1;
+      transformed = mix(moonSurface, transformed, particleProgress);
+      `
+    );
+
+    shader.fragmentShader = `
+      varying float vProgress;
+      ${shader.fragmentShader}
+    `;
+    shader.fragmentShader = shader.fragmentShader.replace(
+      `#include <color_fragment>`,
+      `
+      #include <color_fragment>
+      diffuseColor.a *= vProgress;
+      `
+    );
+  };
+
+  const ringPoints = new THREE.Points(ringGeo, ringMat);
+  ringPoints.rotation.x = -Math.PI / 2;
+  root.add(ringPoints);
+
+  // ── Cinturón de asteroides ──────────────────────────────────────────
+  function generateAsteroids(count){
+    const data = [];
+    for(let i=0;i<count;i++){
+      const baseRadius      = 2.8 + Math.random() * 2.0;
+      const radialAmplitude = 0.5 + Math.random() * 1.5;
+      const radialSpeed     = 0.15 + Math.random() * 0.25;
+      const phase           = Math.random() * Math.PI * 2;
+      const angle           = Math.random() * Math.PI * 2;
+      const zOffset         = (Math.random() - 0.5) * 0.8;
+      const speed           = (0.04 + Math.random() * 0.08) * (Math.random() > 0.5 ? 1 : -1);
+      const scale           = 0.02 + Math.pow(Math.random(), 4) * 0.18;
+      data.push({
+        angle, baseRadius, radialAmplitude, radialSpeed, phase, zOffset, speed,
+        rx: Math.random()*Math.PI, ry: Math.random()*Math.PI, rz: Math.random()*Math.PI,
+        rsx: (Math.random()-0.5)*0.05, rsy: (Math.random()-0.5)*0.05, rsz: (Math.random()-0.5)*0.05,
+        scale
+      });
+    }
+    data.sort((a,b) => b.scale - a.scale);
+    return data;
+  }
+  const asteroids = generateAsteroids(AST);
+
+  const belt = new THREE.InstancedMesh(
+    new THREE.DodecahedronGeometry(1, 0),
+    new THREE.MeshStandardMaterial({ map:moonTex, bumpMap:moonTex, bumpScale:0.08, color:0xffffff, roughness:0.7, metalness:0.1 }),
+    AST
+  );
+  belt.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  belt.visible = false;
+  root.add(belt);
+
+  const massive = new Float32Array(AST * 4); // posiciones root-local de los asteroides
+  const dummy   = new THREE.Object3D();
+  let beltScale = 0;
+
+  // ── Estado del anillo / interacción ─────────────────────────────────
+  let ringState = 'hidden'; // hidden | animating | visible
+  const hint = document.getElementById('moon-hint');
+  function releaseRing(){
+    if(ringState !== 'hidden') return;
+    ringState = 'animating';
+    if(hint) hint.style.opacity = '0';
+  }
+
+  const raycaster = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  function hitsMoon(cx, cy){
+    ndc.x = (cx / window.innerWidth)  * 2 - 1;
+    ndc.y = -(cy / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(ndc, camera);
+    return raycaster.intersectObject(moon, false).length > 0;
+  }
+
+  // ── Rotación manual arrastrando (gira el objeto, no la cámara: la luna
+  //    se mantiene a la derecha y no interfiere con las tarjetas) ────────
+  const DRAG_THRESHOLD = 5;    // px por debajo de los cuales es "clic"
+  const ROT_SPEED      = 0.005;
+  let dragging = false, pStartX = 0, pStartY = 0, lastX = 0, lastY = 0;
+
+  // Sólo rotamos si el arrastre empieza en el fondo/luna, nunca sobre UI
+  function isBackground(target){
+    return !target || typeof target.closest !== 'function' ||
+      !target.closest('.country-card, .site-header, a, button, input, select, textarea, label, .modal-overlay, .modal-box');
+  }
+
+  window.addEventListener('pointerdown', (e) => {
+    if(!isBackground(e.target)) return;
+    dragging = true;
+    pStartX = lastX = e.clientX;
+    pStartY = lastY = e.clientY;
+    document.body.style.cursor = 'grabbing';
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if(dragging){
+      const dx = e.clientX - lastX, dy = e.clientY - lastY;
+      lastX = e.clientX; lastY = e.clientY;
+      root.rotation.y += dx * ROT_SPEED;
+      root.rotation.x = Math.max(-0.8, Math.min(1.2, root.rotation.x + dy * ROT_SPEED));
+      return;
+    }
+    // Cursor "grab" al pasar sobre la luna (sin pisar el cursor de la UI)
+    if(isBackground(e.target) && hitsMoon(e.clientX, e.clientY)) document.body.style.cursor = 'grab';
+    else if(document.body.style.cursor === 'grab') document.body.style.cursor = '';
+  });
+
+  function endDrag(e){
+    if(!dragging) return;
+    dragging = false;
+    document.body.style.cursor = '';
+    const dist = Math.abs(e.clientX - pStartX) + Math.abs(e.clientY - pStartY);
+    if(dist < DRAG_THRESHOLD && hitsMoon(e.clientX, e.clientY)) releaseRing(); // clic → libera órbita
+  }
+  window.addEventListener('pointerup', endDrag);
+  window.addEventListener('pointercancel', () => { dragging = false; document.body.style.cursor = ''; });
+
+  // ── Layout / resize (luna a la DERECHA) ─────────────────────────────
+  function resize(){
+    const w = window.innerWidth, h = window.innerHeight;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    // Sesga el lookAt a la izquierda → la luna (en el origen) se ve a la derecha.
+    const lookX = w <= 980 ? 0 : (w <= 1400 ? -1.6 : -2.8);
+    camera.position.set(0, 3.0, 10.5);
+    camera.lookAt(lookX, 0, 0);
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', resize, { passive:true });
+  resize();
+
+  // ── Bucle de animación ──────────────────────────────────────────────
+  const clock = new THREE.Clock();
+  const _m = new THREE.Matrix4();
+  const _v = new THREE.Vector3();
+
+  function frame(){
+    const delta = Math.min(clock.getDelta(), 0.05);
+
+    moon.rotation.y += delta * 0.05;
+
+    // Cinturón: escala de entrada/salida + órbitas
+    const targetScale = ringState === 'hidden' ? 0 : 1;
+    const lerpSpeed   = ringState === 'hidden' ? 5 : 2;
+    beltScale = THREE.MathUtils.lerp(beltScale, targetScale, delta * lerpSpeed);
+
+    if(beltScale < 0.01){
+      belt.visible = false;
+    } else {
+      belt.visible = true;
+      for(let i=0;i<AST;i++){
+        const a = asteroids[i];
+        a.angle += a.speed * delta;
+        a.phase += a.radialSpeed * delta;
+        let r = a.baseRadius + Math.sin(a.phase) * a.radialAmplitude;
+        if(r < 2.15){ r = 2.15 + (2.15 - r) * 0.85; }
+        const x = Math.cos(a.angle) * r;
+        const y = Math.sin(a.angle) * r;
+
+        massive[i*4]   = x;
+        massive[i*4+1] = y;
+        massive[i*4+2] = a.zOffset;
+        massive[i*4+3] = a.scale;
+
+        a.rx += a.rsx; a.ry += a.rsy; a.rz += a.rsz;
+        dummy.position.set(x, y, a.zOffset);
+        dummy.rotation.set(a.rx, a.ry, a.rz);
+        dummy.scale.setScalar(a.scale * beltScale);
+        dummy.updateMatrix();
+        belt.setMatrixAt(i, dummy.matrix);
+      }
+      belt.instanceMatrix.needsUpdate = true;
+    }
+
+    // Anillo: giro + transformación de asteroides a su espacio local
+    ringPoints.rotation.y -= delta * 0.02;
+    ringPoints.updateMatrix();
+    _m.copy(ringPoints.matrix).invert();
+    const local = uAsteroids.value;
+    for(let i=0;i<AST;i++){
+      _v.set(massive[i*4], massive[i*4+1], massive[i*4+2]).applyMatrix4(_m);
+      local[i*4]   = _v.x;
+      local[i*4+1] = _v.y;
+      local[i*4+2] = _v.z;
+      local[i*4+3] = massive[i*4+3];
+    }
+    uTime.value = clock.elapsedTime;
+
+    if(ringState === 'animating'){
+      uProgress.value += delta * 0.35;
+      if(uProgress.value >= 1.0){ uProgress.value = 1.0; ringState = 'visible'; }
+    } else if(ringState === 'visible'){
+      uProgress.value = 1.0;
+    } else {
+      uProgress.value = 0.0;
+    }
+
+    renderer.render(scene, camera);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+
+</body>
+</html>

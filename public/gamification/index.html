@@ -1,0 +1,530 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Gamification Picap + Pibox · Monitoreo</title>
+<link rel="icon" type="image/png" sizes="64x64" href="/gamification/favicon.png"><meta name="theme-color" content="#6a21d3">
+<style>
+:root{--bg:#f6f6f8;--card:#fff;--text:#1a1a1f;--muted:#6b6b76;--border:#e3e3ea;--acc:#5b3df5;--ok:#16a34a;--bad:#dc2626;--warn:#b45309}
+body{margin:0;font:13px/1.45 -apple-system,system-ui,sans-serif;background:var(--bg);color:var(--text)}
+header{padding:12px 24px;background:#6a21d3;color:#fff;display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap;font-weight:700}
+header .marca{display:flex;align-items:center}header .marca h1{margin:0;line-height:0}header .marca img{height:40px;width:auto;display:block}
+header .ctrl{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+header label{display:flex;align-items:center;gap:8px;font-weight:700;font-size:12.5px;white-space:nowrap}
+header select,header input[type=date]{font:inherit;font-weight:600;padding:5px 10px;border-radius:7px;border:1px solid #ffffff55;background:#ffffff22;color:#fff;min-width:96px}
+header select option{color:#1a1a1f;font-weight:500}header input[type=date]{color-scheme:dark}header input[type=checkbox]{width:15px;height:15px;accent-color:#fff}
+header #msg{font-weight:600;font-size:12px;min-height:1em}
+
+main{display:grid;grid-template-columns:340px minmax(0,1fr);gap:16px;padding:16px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 14px}
+h2{font-size:13px;margin:0 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.w{display:grid;grid-template-columns:150px 1fr 38px;gap:8px;align-items:center;margin:3px 0;font-size:12px}
+.w input[type=range]{width:100%}.w b{text-align:right;font-variant-numeric:tabular-nums}
+.fijo{height:8px;background:#ececf2;border-radius:5px;overflow:hidden}.fijo i{display:block;height:100%;background:#5b3df5;border-radius:5px}.w.ev .fijo i{background:#7a1f1f}
+.w{grid-template-columns:150px 1fr 30px 38px}.w.ev{color:#7a1f1f}.w.ev b{color:#7a1f1f}.w .pe{text-align:right;color:var(--muted);font-size:10px}
+.grp{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;margin:10px 0 4px;padding-bottom:3px;border-bottom:1px solid var(--border)}.grp.ev{color:#7a1f1f}.grp b{text-transform:none;letter-spacing:0}
+#insight{font-size:12px;line-height:1.5;color:var(--text);background:#f3f0ff;border-radius:8px;padding:8px 10px;margin-top:10px}
+/* v3.3.167: plegar pesos */
+.card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.card-head h2{margin:0 0 8px}
+.b-toggle{font:inherit;font-size:11px;font-weight:600;padding:4px 10px;border-radius:7px;border:1px solid var(--border);background:#f3f0ff;color:var(--acc);cursor:pointer;white-space:nowrap;flex:none}
+.b-toggle:hover{background:#e6e0ff}
+.card.plegada .card-head h2{margin-bottom:0}
+.grp span{flex:1 1 auto}.grp b{text-align:right;flex:0 1 auto}
+table{border-collapse:collapse;width:100%}th,td{padding:3px 6px;border-bottom:1px solid var(--border);text-align:left;font-size:11.5px;line-height:1.25;white-space:nowrap;vertical-align:middle}
+.rk{overflow-x:auto}.rk th{position:sticky;top:0;background:var(--card);z-index:1;font-size:11px;line-height:1.2;padding-bottom:5px}
+.rk td.sc{text-align:right;font-variant-numeric:tabular-nums}.rk td.sc b{font-size:13px}.rk td.sc.nuevo b{font-size:14px}.rk td.sc > small{display:block;font-size:10px;line-height:1.1}
+.rk td.sub > small{display:block;font-size:10px;line-height:1.15}.rk td.obs{white-space:normal;min-width:220px;max-width:360px;font-size:11px;line-height:1.25}.rk td.nom > small{display:block;font-size:10.5px}
+.rk .pill{padding:1px 6px;font-size:10px}.rk .idc{font-size:10.5px}.rk .idc b{font-size:11px}
+.rk td.acc{white-space:nowrap}.rk td.acc button{display:block;width:100%;padding:3px 8px;font-size:11px;margin:2px 0;border-radius:6px;cursor:pointer}.rk td.acc button.p{background:var(--acc);color:#fff;border:0}.rk td.acc button.s{background:#eee;border:1px solid var(--border)}.rk td.acc button[disabled]{opacity:.45;cursor:not-allowed}
+th{color:var(--muted);font-weight:600;cursor:pointer}tbody tr{cursor:pointer}tbody tr:hover{background:#f0edff}tbody tr.sel{background:#e6e0ff}
+.num{text-align:right;font-variant-numeric:tabular-nums}.pill{padding:2px 7px;border-radius:6px;font-weight:700;font-size:11px;color:#fff}
+.b-EXCELENTE{background:#15803d}.b-BUENO{background:#65a30d}.b-ACEPTABLE{background:#ca8a04}.b-DEFICIENTE{background:#ea580c}.b-CRITICO{background:#dc2626}.b-EXTREMADAMENTE_CRITICO{background:#7f1d1d}.b-null{background:#9ca3af}
+.est-BLOQUEADO,.est-RESTRINGIDO{color:var(--bad);font-weight:700}.est-SIN_SCORE{color:var(--muted)}
+textarea{width:100%;height:320px;font:11px/1.35 ui-monospace,Menlo,monospace;border:1px solid var(--border);border-radius:6px;padding:8px;box-sizing:border-box}
+button.p{background:var(--acc);color:#fff;border:0;border-radius:6px;padding:6px 12px;font:inherit;cursor:pointer}button.s{background:#eee;border:1px solid var(--border);border-radius:6px;padding:6px 10px;font:inherit;cursor:pointer}
+#detalle table td:nth-child(3),#detalle table td:nth-child(4),#detalle table td:nth-child(5){text-align:right}
+.aviso{color:var(--warn);font-size:12px;margin-top:6px}.err{color:var(--bad)}
+.bloques{display:flex;gap:14px;flex-wrap:wrap;margin:8px 0;font-size:12px}.bloques div{background:#f3f0ff;border-radius:8px;padding:6px 10px}
+small{color:var(--muted)}
+.idc{font-family:ui-monospace,Menlo,monospace;font-size:11px;cursor:copy;user-select:all;white-space:nowrap}.idc:hover{color:var(--acc)}.idc b{color:var(--acc);font-size:12px}
+.resumen{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap;margin:6px 0 14px}
+.paso{background:#f3f0ff;border-radius:10px;padding:10px 14px;min-width:150px;flex:1}
+.paso .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}.paso .v{font-size:22px;font-weight:800;margin-top:2px}.paso .t{font-size:11px;color:var(--muted);margin-top:2px}
+.paso.final{background:#2d1f7a;color:#fff}.paso.final .k,.paso.final .t{color:#d8d2ff}
+.flecha{align-self:center;font-size:20px;color:var(--muted)}
+.sec{margin-top:14px}.sec h3{font-size:13px;margin:0 0 2px}.sec p.intro{margin:0 0 8px;color:var(--muted);font-size:12px}
+.fila{display:grid;grid-template-columns:170px 1fr 190px 150px;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)}
+.fila .nom{font-weight:600}.fila .nom small{display:block;font-weight:400}
+.fila .que{font-size:12px;white-space:normal}.fila .que b{font-weight:600}
+.barra{height:10px;background:#ececf2;border-radius:6px;overflow:hidden}.barra i{display:block;height:100%;border-radius:6px}
+.pts{font-size:11px;color:var(--muted);margin-top:3px;white-space:nowrap}
+.ef{font-size:12px;white-space:normal}.ef b{font-size:14px}.ef.neg b{color:var(--bad)}.ef.pos b{color:var(--ok)}.ef.cero{color:var(--muted)}
+.nota{font-size:11px;color:var(--muted);margin-top:8px}
+/* ── expandir / contraer (3D animado) ── */
+.fila.plegable{grid-template-columns:36px 170px 1fr 190px 150px}
+.fila .que.pleg{max-height:0;overflow:hidden;opacity:0;transform:perspective(600px) rotateX(-70deg);transform-origin:top center;transition:max-height .45s cubic-bezier(.2,.8,.2,1),opacity .35s ease,transform .5s cubic-bezier(.2,.8,.2,1)}
+.fila.abierta .que.pleg{max-height:400px;opacity:1;transform:perspective(600px) rotateX(0)}
+.fila .que.pleg-min{font-size:12px}.fila.abierta .que.pleg-min{display:none}
+.b3d{width:30px;height:30px;border:0;border-radius:9px;cursor:pointer;position:relative;color:#fff;font-size:15px;font-weight:800;line-height:30px;text-align:center;padding:0;
+  background:linear-gradient(145deg,#8b5cf6,#5b21b6);box-shadow:0 5px 0 #3b1580,0 8px 14px #6a21d355,inset 0 1px 0 #ffffff66;transform-style:preserve-3d;
+  transition:transform .45s cubic-bezier(.34,1.56,.64,1),box-shadow .3s;animation:flota 3.2s ease-in-out infinite}
+.b3d:hover{transform:translateY(-2px) rotateX(14deg) rotateY(-10deg) scale(1.06);box-shadow:0 8px 0 #3b1580,0 14px 22px #6a21d366,inset 0 1px 0 #ffffff88}
+.b3d:active{transform:translateY(3px);box-shadow:0 2px 0 #3b1580,0 4px 8px #6a21d355}
+.b3d i{display:inline-block;font-style:normal;transition:transform .5s cubic-bezier(.34,1.56,.64,1)}
+.abierta .b3d i,.b3d.on i{transform:rotateX(180deg) rotateZ(180deg)}
+.b3d.sec{width:auto;padding:0 12px 0 10px;font-size:11.5px;font-weight:700;letter-spacing:.02em;height:28px;line-height:28px;animation:none;margin-left:8px;vertical-align:middle}
+.b3d.sec i{margin-right:6px;font-size:13px}
+@keyframes flota{0%,100%{box-shadow:0 5px 0 #3b1580,0 8px 14px #6a21d355,inset 0 1px 0 #ffffff66}50%{box-shadow:0 7px 0 #3b1580,0 14px 20px #6a21d344,inset 0 1px 0 #ffffff66}}
+.sec h3 .b3d{float:right}
+.alerta{background:#fff4e5;border:1px solid #f5c98a;border-radius:8px;padding:8px 12px;margin:8px 0;font-size:12px}
+/* buscador */
+.busq{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.busq select,.busq input{font:inherit;padding:6px 9px;border:1px solid var(--border);border-radius:7px;background:#fff}
+.busq input{min-width:240px}.res{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)}
+.res .nom b{font-size:14px}.res .nom > small{display:block}.res .scores{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.sc-pill{display:inline-flex;align-items:center;gap:6px;background:#f3f0ff;border-radius:8px;padding:4px 9px;font-size:12px}.sc-pill b{font-size:15px}
+.res .acc{display:flex;gap:6px;flex-direction:column}.res .acc button{white-space:nowrap}
+/* ventana emergente (hoja de vida) */
+.ov{position:fixed;inset:0;background:#1a1a1fb3;display:flex;align-items:flex-start;justify-content:center;padding:28px 12px;z-index:50;overflow:auto}
+.hv{background:#fff;border-radius:12px;width:min(1080px,100%);box-shadow:0 20px 60px #0005}
+.hv .cab{background:#6a21d3;color:#fff;padding:14px 18px;border-radius:12px 12px 0 0;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.hv .cab h3{margin:0;font-size:16px}.hv .cab small{color:#e6dcff}.hv .cab button{background:#fff;color:#6a21d3;border:0;border-radius:6px;padding:6px 12px;font-weight:700;cursor:pointer}
+.hv .cu{padding:14px 18px}.hv-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.hv-p{background:#f6f6f8;border:1px solid var(--border);border-radius:9px;padding:10px 12px}.hv-p h4{margin:0 0 6px;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.hv-c{display:flex;justify-content:space-between;gap:10px;font-size:12px;padding:2px 0}.hv-c span:first-child{color:var(--muted)}.hv-c span:last-child{text-align:right;font-weight:600;word-break:break-all}
+.flag{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700;margin:2px 4px 2px 0}.flag.si{background:#fee2e2;color:#991b1b}.flag.no{background:#dcfce7;color:#166534}.flag.nd{background:#eee;color:#666}
+.hv table{font-size:11.5px}.hv th,.hv td{padding:3px 6px}.hv .foto{width:96px;height:96px;border-radius:10px;object-fit:cover;background:#eee;display:block}
+/* clave */
+.login{position:fixed;inset:0;background:#6a21d3;display:flex;align-items:center;justify-content:center;z-index:60}
+.login form{background:#fff;border-radius:12px;padding:24px 28px;min-width:300px;display:flex;flex-direction:column;gap:10px}
+.login input{font:inherit;padding:8px 10px;border:1px solid var(--border);border-radius:7px}
+@media(max-width:900px){.fila,.fila.plegable{grid-template-columns:1fr}}
+@media(max-width:900px){main{grid-template-columns:1fr}
+ /* v3.3.167: en angosto la etiqueta ocupa el espacio que quede (no 150 px fijos) y el
+    total del grupo baja a su propia línea en vez de partir el título en dos columnas. */
+ .w{grid-template-columns:minmax(0,1fr) 72px 30px 62px}
+ .grp{flex-wrap:wrap}.grp b{flex-basis:100%;text-align:left}}
+</style></head><body>
+<header><div class="marca"><h1><img src="/gamification/portada.png" alt="Gamification Picap + Pibox"></h1></div>
+ <div class="ctrl">
+  <label>Tipo <select id="tipo"><option>B2B</option><option>RENT</option><option>B2C</option><option value="">Todos</option></select></label>
+  <label title="Elegir un mes pone la fecha de corte en su último día (o en hoy si es el mes en curso): el ranking sale con las ventanas de cada variable ancladas ahí">Mes <input id="mes" type="month"></label>
+  <label>Fecha de corte <input id="hoy" type="date"></label>
+  <label><input type="checkbox" id="soloDef" checked> sólo definitivos <small style="color:#e6dcff;font-weight:500">(≥ n_min servicios)</small></label>
+  <span id="msg"></span>
+ </div></header>
+<main>
+ <div>
+  <!-- v3.3.167: el detalle de los pesos se pliega desde el botón del título (la elección
+       se recuerda en localStorage). v3.3.168: plegado queda SOLO el título — sin resumen. -->
+  <div class="card" id="cardPesos">
+   <div class="card-head"><h2>Pesos definitivos <small id="tipoPesos"></small></h2>
+    <button type="button" class="b-toggle" id="pesosToggle" aria-controls="pesosDetalle" aria-expanded="true" onclick="togglePesos()">Contraer ▲</button></div>
+   <div id="pesosDetalle">
+    <div class="nota" style="margin:0 0 6px">Fijados el 2026-09-16. No se editan desde acá: viven en <code>config/pesos.yaml</code>.</div><div id="pesos"></div>
+    <div class="grp ev" id="totResta" style="margin-top:8px"></div>
+    <div class="w" style="margin-top:8px" title="No es una variable: multiplica todo lo que resta. α = 1 → un piloto en lo peor en todo pierde toda la base (hasta −3,5); α = 0,5 → como mucho la mitad."><span>α · intensidad de lo que resta (parámetro)</span><div class="fijo"><i id="alphaBar"></i></div><b id="alphaV"></b><small class="pe">no lleva %</small></div>
+    <div class="nota" style="margin:2px 0 6px">α no es una variable ni reparte porcentaje: con α = 1, si el piloto está en lo peor en todo lo que resta, pierde toda la base (hasta −3,5).</div>
+    <div id="avisos" class="aviso"></div><div id="insight"></div>
+   </div></div>
+  <div class="card" style="margin-top:12px"><h2>Parámetros de medición</h2><div class="nota" style="margin:0">Semividas, referencias y rampas viven en <code>config/gamification/parametros.yaml</code> del portal; se cambian con un PR.</div></div>
+ </div>
+ <div>
+  <div class="card" id="buscador"><h2>Buscar piloto <small>· por ID, cédula, placa, celular o correo</small></h2>
+   <div class="busq"><select id="bTipo"></select><input id="bValor" placeholder="valor a buscar"><button class="p" id="bBtn">Buscar</button><small id="bMsg"></small></div>
+   <div id="bRes"></div></div>
+  <div class="card" style="margin-top:12px"><h2>Ranking <small id="rankInfo"></small></h2><div id="fuenteInfo" class="nota" style="margin:0 0 6px"></div>
+   <div class="busq" style="margin:0 0 8px;font-size:12px"><label><input type="checkbox" id="todosMes"> <b>Todos los pilotos con último servicio en el mes</b> <span id="todosMesTxt"></span></label> <label style="margin-left:10px" title="Sólo los pilotos en estado RESTRINGIDO (suspensión vigente, expulsión, baneo de IMEI o documento vencido), por tipo de servicio"><input type="checkbox" id="soloRestr"> <b>Solo restringidos</b></label><small>· con el filtro apagado se ven top 10 / 10 del medio / 10 peores</small></div><div id="ranking"></div></div>
+  <div class="card" style="margin-top:12px" id="detalle"><h2>Desglose</h2><small>Clic en un piloto.</small></div>
+ </div>
+</main>
+<script src="/jobs_entre_pods.js"></script>
+<script>
+var CFG=null, PESOS=null, RANK=null, NFILAS=0, SEL=null, VARS=[], DET={}, ALPHA=1;
+// Misma sesión del portal de Monitoreo: el token vive en localStorage ('picap_token') y
+// viaja en X-Token, igual que en el Campaign Validator. Sin sesión → pantalla de aviso.
+function token(){try{return localStorage.getItem('picap_token')||''}catch(e){return ''}}
+async function api(url){
+  var r=await fetch(url,{headers:{'X-Token':token()}});
+  var d; try{d=await r.json()}catch(e){d={ok:false,error:'respuesta no válida ('+r.status+')'}}
+  if(r.status===401){sinSesion('Tu sesión del portal expiró o no has iniciado sesión.');d.auth=true}
+  if(r.status===403){sinSesion(d.error||'Acceso restringido.')}
+  d.http=r.status; return d;
+}
+function sinSesion(msg){ if($('loginAviso')) return;
+  var d=document.createElement('div'); d.id='loginAviso'; d.className='login';
+  d.innerHTML='<form onsubmit="return false"><b style="font-size:15px">Gamification Picap + Pibox</b><small>'+esc(msg)+'</small><small>Inicia sesión en el <a href="/" target="_blank">portal de Monitoreo</a> y recarga esta pestaña.</small><button class="p" onclick="location.reload()">Recargar</button></form>';
+  document.body.appendChild(d)}
+var EVENTOS=['suspension_piloto','suspension_pasajero','invitacion_pibox','invitacion_rent','expulsion','baneo_imei','conducta_inapropiada'];
+var BASE=['finalizados','antiguedad'];
+var NEGATIVAS=EVENTOS.concat(['activacion_express','cancelacion_piloto']);
+var MIXTAS=['sin_novedades','recaudo_24h','recaudo_entregado','alto_valor','cumplimiento_reservas','calificacion_pasajero'];
+function bloqueDe(v){return BASE.indexOf(v)>=0?'base':MIXTAS.indexOf(v)>=0?'mixta':'negativa'}
+function esPenal(v){return BASE.indexOf(v)<0}
+function $(id){return document.getElementById(id)}
+async function init(){
+  CFG=await api('/api/gamification/config'); if(!CFG.ok){$('msg').innerHTML='<span class="err">'+esc(CFG.error||'no se pudo cargar la configuración')+'</span>';return}
+  PESOS=CFG.pesos; PARAMS=CFG.parametros; $('hoy').value=CFG.hoy; $('hoy').max=CFG.hoy; $('mes').max=CFG.hoy.slice(0,7);
+  $('bTipo').innerHTML=Object.keys(CFG.tipos_busqueda).map(function(k){return '<option value="'+k+'">'+CFG.tipos_busqueda[k]+'</option>'}).join('');
+  $('mes').value=CFG.hoy.slice(0,7);
+  var a=CFG.parametros.general.alpha_antecedentes; if(a===undefined)a=1; ALPHA=a; $('alphaV').textContent=a; $('alphaBar').style.width=(a*100)+'%';
+  renderPesos(); togglePesos(pesosAbierto()); recalc();
+}
+function tipoSel(){return $('tipo').value||'B2B'}
+function renderPesos(){
+  var t=tipoSel(), apl=CFG.parametros.aplicabilidad, cont=$('pesos'); cont.innerHTML=''; $('tipoPesos').textContent='('+t+')';
+  VARS=Object.keys(apl).filter(function(v){return apl[v].indexOf(t)>=0});
+  var grupos=[['desempeño','Base ganada · sólo suma (0 → '+(CFG.parametros.general.base_confianza_max||3.5)+')',VARS.filter(function(v){return bloqueDe(v)==='base'})],
+              ['mixtas','Mixtas · suman si está mejor que la referencia, restan si peor',VARS.filter(function(v){return bloqueDe(v)==='mixta'})],
+              ['antecedentes','Negativas · sólo restan',VARS.filter(function(v){return bloqueDe(v)==='negativa'})]];
+  grupos.forEach(function(g){
+    var h=document.createElement('div'); h.className='grp'+(g[0]==='antecedentes'?' ev':''); h.innerHTML='<span>'+g[1]+'</span><b id="tot-'+g[0]+'"></b>'; cont.appendChild(h);
+    if(!g[2].length){h.style.display='none'}
+    g[2].forEach(function(v){ if(PESOS[t][v]===undefined)PESOS[t][v]=0;
+      var d=document.createElement('div'); d.className='w'+(g[0]==='antecedentes'?' ev':'');
+      d.innerHTML='<span title="'+v+'">'+((NOMBRES[v]||[v])[0])+'</span><div class="fijo"><i style="width:'+Math.min(100,PESOS[t][v]/40*100)+'%"></i></div><b>'+PESOS[t][v]+'</b><small class="pe" data-v="'+v+'"></small>';
+      cont.appendChild(d); });
+  });
+  pesosEfectivos();
+}
+// Porcentaje efectivo de cada peso dentro de su bloque (lo que de verdad manda: la proporción, no el número).
+// Porcentajes enteros de cada variable dentro de `vars` que suman exactamente 100 (método del mayor
+// resto): se redondea hacia abajo y los puntos que faltan van a los de mayor parte decimal.
+function pctExactos(vars,t){
+  var vals={}; vars.forEach(function(v){vals[v]=+PESOS[t][v]||0});
+  return pctMayorResto(vals);
+}
+// Mayor resto genérico: {clave: cantidad} → {clave: % entero}. Sobre `base` (por defecto la suma)
+// el total es el % redondeado de lo que cubren las claves: 100 si están todas.
+function pctMayorResto(vals,base){
+  var out={}, resto=[], usado=0, exacto=0, keys=Object.keys(vals);
+  base=base||keys.reduce(function(a,k){return a+vals[k]},0);
+  if(!base){keys.forEach(function(k){out[k]=0}); return out}
+  keys.forEach(function(k){var x=vals[k]/base*100, b=Math.floor(x); out[k]=b; usado+=b; exacto+=x; resto.push([k,x-b])});
+  resto.sort(function(a,b){return b[1]-a[1]});
+  for(var i=0;i<Math.round(exacto)-usado;i++) out[resto[i%resto.length][0]]++;
+  return out;
+}
+function pesosEfectivos(){
+  var t=tipoSel(), sd=0, sa=0, sm=0, bm=CFG.parametros.general.base_confianza_max||3.5;
+  VARS.forEach(function(v){var w=+PESOS[t][v]||0; var bl=bloqueDe(v); if(bl==='base')sd+=w; else {sa+=w; if(bl==='mixta')sm+=w}});
+  // 2026-10-20: porcentajes por mayor resto, para que cada grupo sume exacto: base 100 %,
+  // lo que suman las mixtas +100 % y todo lo que resta (mixtas + negativas) −100 %.
+  var pB=pctExactos(VARS.filter(function(v){return bloqueDe(v)==='base'}),t),
+      pM=pctExactos(VARS.filter(function(v){return bloqueDe(v)==='mixta'}),t),
+      pR=pctExactos(VARS.filter(function(v){return bloqueDe(v)!=='base'}),t);
+  Array.prototype.forEach.call($('pesos').querySelectorAll('.pe'),function(el){var v=el.dataset.v, bl=bloqueDe(v); el.textContent=bl==='base'?(sd?pB[v]+' %':'—'):bl==='mixta'?('+'+(sm?pM[v]:0)+' % / −'+(sa?pR[v]:0)+' %'):('−'+(sa?pR[v]:0)+' %')});
+  var a=ALPHA;
+  var sumaP=function(o,vs){return vs.reduce(function(a,v){return a+(o[v]||0)},0)};
+  var vMix=VARS.filter(function(v){return bloqueDe(v)==='mixta'}), vNeg=VARS.filter(function(v){return bloqueDe(v)==='negativa'});
+  var rM=sumaP(pR,vMix), rN=sumaP(pR,vNeg);
+  $('tot-desempeño').textContent=sd+' pts · 100 % → hasta +'+bm.toFixed(1); var tm=$('tot-mixtas'); if(tm) tm.textContent=sm+' pts · suman +'+(sm?sumaP(pM,vMix):0)+' % · restan −'+rM+' %'; $('tot-antecedentes').textContent=(sa-sm)+' pts · restan −'+rN+' %';
+  $('totResta').innerHTML='<span>Total de lo que resta (mixtas + negativas) → hasta −'+(a*bm).toFixed(1)+'</span><b>−'+rM+' % − '+rN+' % = −'+(rM+rN)+' %</b>';
+  var maxD=null, maxA=null; VARS.forEach(function(v){var w=+PESOS[t][v]||0; if(esPenal(v)){if(!maxA||w>PESOS[t][maxA])maxA=v}else{if(!maxD||w>PESOS[t][maxD])maxD=v}});
+  var mp=CFG.parametros.general.max_participacion_peso||{}; var lp=typeof mp==='object'?mp.comportamiento:mp;
+  $('insight').innerHTML='<b>Cómo leer esto.</b> El score es una <b>cuenta de confianza</b>: <b>base ganada</b> (experiencia y antigüedad, de 0 a '+bm.toFixed(1)+'; un piloto recién activado arranca en 0.0) <b>+</b> lo que hace <b>mejor</b> que la referencia (hasta +'+(5-bm).toFixed(1)+', y se gana en proporción a la evidencia) <b>−</b> lo que hace <b>peor</b> y sus antecedentes (hasta −'+(a*bm).toFixed(1)+'). '+
+    'Las <b>mixtas</b> son la misma variable para las dos cosas: cancelar menos que el promedio suma, cancelar más resta. Las <b>negativas</b> nunca suman. '+
+    'Hoy la base la manda <i>'+(NOMBRES[maxD]||[maxD])[0]+'</i> ('+Math.round((PESOS[t][maxD]||0)/(sd||1)*100)+' %) y en el comportamiento pesa más <i>'+(NOMBRES[maxA]||[maxA])[0]+'</i> ('+Math.round((PESOS[t][maxA]||0)/(sa||1)*100)+' %: "en lo peor" quita como mucho '+(a*bm*(PESOS[t][maxA]||0)/(sa||1)).toFixed(2)+' puntos). Los sliders son relativos dentro de su bloque; ninguna del comportamiento pasa del '+Math.round((lp||0.35)*100)+' %.';
+}
+// v3.3.167: plegar/desplegar el detalle de los pesos. Sin preferencia guardada arranca
+// abierto en escritorio y plegado en angosto (ahí la lista ocupa toda la pantalla).
+function pesosAbierto(){try{var v=localStorage.getItem('gam_pesos_abierto'); if(v!==null) return v==='1'}catch(e){} return window.innerWidth>900}
+function togglePesos(abrir){
+  if(abrir===undefined) abrir=$('pesosDetalle').hidden;
+  $('pesosDetalle').hidden=!abrir; $('cardPesos').classList.toggle('plegada',!abrir);
+  var b=$('pesosToggle'); b.textContent=abrir?'Contraer ▲':'Expandir ▼'; b.setAttribute('aria-expanded',abrir?'true':'false');
+  try{localStorage.setItem('gam_pesos_abierto',abrir?'1':'0')}catch(e){}
+}
+var tm=null; function recalcDebounced(){clearTimeout(tm);tm=setTimeout(recalc,150)}
+var POLL=null, RECALC_SEQ=0;
+function esperar(ms){return new Promise(function(r){setTimeout(r,ms)})}
+// Pide el ranking del corte. Si el portal todavía no lo calculó, arranca el job y se
+// queda haciendo polling (mostrando el avance) hasta que esté.
+async function recalc(forzar){
+  var seq=++RECALC_SEQ, corte=$('hoy').value, mes=$('mes').value, todos=$('todosMes').checked&&mes;
+  $('todosMesTxt').textContent=mes?'('+mesTexto(mes)+')':'(elige un mes)';
+  var q='/api/gamification/ranking?corte='+corte+'&n=10&solo_definitivos='+($('soloDef').checked?'1':'0')+(forzar?'&forzar=1':'')+(todos?'&mes='+mes+'&todos=1':'')+($('soloRestr').checked?'&restringidos=1':'');
+  $('msg').textContent='consultando…';
+  var d=await api(q);
+  while(d.ok && d.status==='running'){
+    if(seq!==RECALC_SEQ) return;
+    $('msg').textContent='calculando el corte '+corte+' en ClickHouse… '+Math.round(d.elapsed_sec||0)+' s';
+    $('fuenteInfo').innerHTML='<b>Calculando</b> el ranking al <b>'+corte+'</b> (extracción de ClickHouse + score de todos los pilotos; la primera vez tarda unos minutos).'+(d.log&&d.log.length?'<br><small>'+d.log.map(esc).join(' · ')+'</small>':'');
+    await esperar(3000); if(seq!==RECALC_SEQ) return;
+    var st=await api('/api/gamification/status/'+d.job_id);
+    if(st.status==='done'||st.http===404){d=await api(q);continue}   // 404: el pod se reinició y perdió el job → se vuelve a pedir (lo recrea)
+    if(!st.ok||st.status==='error'){d=st;break}
+    d.log=st.log; d.elapsed_sec=st.elapsed_sec;
+  }
+  if(seq!==RECALC_SEQ) return;
+  if(!d.ok){$('msg').innerHTML='<span class="err">'+esc(d.error||'error')+'</span>';return} $('msg').textContent='';
+  $('fuenteInfo').innerHTML='Datos de <b>ClickHouse</b> con corte al <b>'+d.corte+'</b> · calculado a las '+String(d.extraido_en||'').replace('T',' ').slice(0,16)+(d.t_seg?' en '+d.t_seg+' s':'')+' <button class="s" style="padding:2px 8px;font-size:11px" onclick="recalc(true)">↻ volver a calcular</button>';
+  RANK=d.ranking; NFILAS=d.n_filas; var av=[]; $('avisos').textContent='';
+  renderTabla(); if(SEL) renderDetalle(SEL);
+}
+function fmt(x){return x==null?'—':Number(x).toFixed(1)}
+var MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+function mesTexto(m){return m?MESES[+m.slice(5,7)-1]+' '+m.slice(0,4):''}
+function fecha(d){return d?d.slice(0,10):'—'}
+function calif(x){return x==null?'—':Number(x).toFixed(1)}
+var CUPO_COL={NO_APLICA:'#d1d5db',SIN_CUPO:'#9ca3af',MINIMO:'#ea580c',MEDIO:'#ca8a04',ALTO:'#65a30d',MUY_ALTO:'#15803d',MAXIMO:'#2d1f7a'};
+function cupoCell(c){if(!c)return '<small>—</small>'; return '<span class="pill" style="background:'+(CUPO_COL[c.tramo]||'#9ca3af')+'" title="'+(c.motivos||[]).join(' · ').replace(/"/g,'&quot;')+'">'+c.tramo.replace('_',' ')+'</span>'+(c.texto&&c.texto!=='sin cupo'&&c.tramo!=='NO_APLICA'?'<small>'+c.texto+'</small>':'')}
+function idCell(id,rotulo){if(!id)return '<small>'+rotulo+': —</small>';
+  return '<span class="idc" data-id="'+id+'" title="Clic para copiar el ID ('+rotulo+')">'+id+' <b>⧉</b><small> '+rotulo+'</small></span>'}
+function copiarId(el){var id=el.dataset.id, ok=function(){var b=el.querySelector('b'); b.textContent='✓'; setTimeout(function(){b.textContent='⧉'},1200)};
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(id).then(ok,function(){copiarFallback(id);ok()})}else{copiarFallback(id);ok()}}
+function copiarFallback(t){var ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(e){}document.body.removeChild(ta)}
+function filaRank(r,pos){var obs=(r.observaciones||[]).slice(); if(r.caso) obs.push('<i>caso de prueba: '+r.caso+'</i>');
+  var did=r.driver_id||r.piloto_id, pas=(r.passenger_id&&r.passenger_id!==did)?' · '+idCell(r.passenger_id,'pas.'):'';
+  var gam=r.calif_gamification==null&&r.gamif_final==null?'<small>—</small>':'<b>'+calif(r.calif_gamification)+'</b>'+(r.gamif_final!=null?'<small title="nivel · total_score_points">nivel '+Math.round(r.gamif_final)+' · '+Math.round(r.gamif_puntos||0).toLocaleString('es-CO')+' pts</small>':'');
+  return '<tr data-k="'+r.piloto_id+'|'+r.tipo+'" class="'+(SEL===r.piloto_id+'|'+r.tipo?'sel':'')+'"><td class="num">'+pos+'</td>'+
+   '<td class="nom"><b>'+r.nombre+'</b><small>'+idCell(did,r.tipo)+pas+'</small></td>'+
+   '<td class="sub"><small>piloto '+fecha(r.activado_piloto)+'</small><small>pasajero '+fecha(r.activado_pasajero)+'</small><small title="último booking como piloto (cualquier estado) en la ventana de 180 días">último svc <b>'+fecha(r.ultimo_servicio)+'</b></small></td>'+
+   '<td class="sc" title="rating_as_driver__fl de la app — NO es el promedio de lo que ponen los pasajeros (verificado 2026-09-16); lo que puntúa es calificacion_pasajero"><b>'+calif(r.calif_app)+'</b></td>'+
+   '<td class="sc">'+gam+'</td>'+
+   '<td class="sc nuevo"><b>'+fmt(r.score_final)+'</b>'+(r.score_final!==r.score_comportamental?'<small>sin tope '+fmt(r.score_comportamental)+'</small>':'')+'</td>'+
+   '<td class="sub"><span class="pill b-'+r.banda+'">'+(r.banda||'SIN SCORE')+'</span><small>'+r.vigencia.toLowerCase()+' · n='+r.n_aplicables+'</small></td>'+
+   '<td class="sub">'+cupoCell(r.cupo)+'</td><td class="est-'+r.estado+'">'+r.estado+'</td>'+
+   '<td class="obs">'+(obs.length?obs.join('<br>'):'<small>—</small>')+'</td>'+
+   '<td class="acc"><button class="p" onclick="event.stopPropagation();verHoja(\''+did+'\')">Hoja de vida</button><button class="s" onclick="event.stopPropagation();resumenScore(\''+r.piloto_id+'|'+r.tipo+'\')">Resumen Score</button><button class="s" onclick="event.stopPropagation();verHistorial(\''+r.piloto_id+'\',\''+r.tipo+'\')">Historial mensual</button></td></tr>'}
+function bloqueRank(titulo,rows,offset,color){ if(!rows.length) return '';
+  return '<h3 style="margin:14px 0 4px;font-size:13px;color:'+color+'">'+titulo+' <small>('+rows.length+')</small></h3><div class="rk"><table><thead><tr><th>#</th><th>Piloto · ID</th><th>Activación ·<br>último servicio</th><th class="num" title="passengers.rating_as_driver__fl: la calificación que la app le muestra al piloto. Sólo contexto, no entra al score nuevo">Score<br>app</th><th class="num" title="vw_atr_driver_scoring_with_frauds: new_final_score_pibox / new_final_score_rent (abajo el nivel y los puntos). Sólo contexto">Score gamif.<br>anterior</th><th class="num" title="Score Operacional de Pilotos: el de esta metodología (0 – 5)">Score<br>nuevo</th><th>Banda</th><th title="Cupo de confianza: cuánto valor declarado / recaudo se le puede confiar">Cupo COP</th><th>Estado</th><th>Observaciones</th><th></th></tr></thead><tbody>'+rows.map(function(r,i){return filaRank(r,offset+i+1)}).join('')+'</tbody></table></div>'}
+function renderTabla(){
+  if(!RANK) return; var t=$('tipo').value, tipos=t?[t]:['B2B','RENT','B2C'], h='', info=[];
+  tipos.forEach(function(tp){var k=RANK[tp]; if(!k) return;
+    info.push(tp+': '+k.n_ranking+' en ranking de '+k.n_total+(k.mes?' con último servicio en '+mesTexto(k.mes):'')+(k.n_provisional?' ('+k.n_provisional+' provisionales'+($('soloDef').checked?' excluidos':'')+(k.n_sin_score?', '+k.n_sin_score+' sin score':'')+')':''));
+    var orden=((PARAMS||CFG.parametros).bandas||[]).slice().sort(function(a,b){return b.desde-a.desde}).map(function(b){return b.nombre});
+    var conBanda=orden.filter(function(b){return k.bandas[b]}), cuenta={};
+    conBanda.forEach(function(b){cuenta[b]=k.bandas[b]});
+    // Mayor resto: los % de las bandas suman 100 (redondeados uno a uno daban 99 o 101).
+    // Una banda con pilotos que redondea a 0 muestra "<1 %"; el tooltip lleva el % exacto.
+    var pcts=pctMayorResto(cuenta,k.n_ranking);
+    var bandas=conBanda.map(function(b){var n=k.bandas[b], p=pcts[b]||0, pt=(n&&!p)?'&lt;1':p, ex=(n/k.n_ranking*100).toFixed(2).replace('.',','); return '<span class="pill b-'+b+'" style="margin-right:4px" title="'+ex+' % de los '+k.n_ranking+' rankeados">'+b.replace('_',' ')+' '+n+' <span style="opacity:.8;font-weight:500">('+pt+' %)</span></span>'}).join('<span style="color:var(--muted)">›</span> ');
+    if(tipos.length>1) h+='<h2 style="margin-top:18px">'+tp+'</h2>';
+    h+='<div style="margin:4px 0 6px">'+bandas+'</div>';
+    if(k.restringidos){h+=bloqueRank('Restringidos'+(k.mes?' con último servicio en '+mesTexto(k.mes):'')+' · ordenados por score',k.restringidos,0,'#dc2626');
+      if(!k.restringidos.length) h+='<div class="nota">Sin pilotos restringidos en '+tp+'.</div>';}
+    else if(k.todos) h+=bloqueRank('Todos los pilotos con último servicio en '+mesTexto(k.mes)+' · ordenados por score',k.todos,0,'#6a21d3');
+    else h+=bloqueRank('Top 10 mejores',k.top,0,'#15803d')+bloqueRank('10 del medio',k.medio,k.medio_desde,'#ca8a04')+bloqueRank('10 peores',k.peores,k.peores_desde,'#dc2626');
+    if(!k.n_ranking) h+='<div class="nota">Sin pilotos para rankear en '+tp+' con los filtros actuales'+(k.mes?' (último servicio en '+mesTexto(k.mes)+')':'')+'.</div>';
+  });
+  $('rankInfo').textContent='· '+NFILAS.toLocaleString('es-CO')+' filas · '+info.join(' · ')+' · clic en una fila para ver el desglose';
+  $('ranking').innerHTML=h;
+  Array.prototype.forEach.call($('ranking').querySelectorAll('tr[data-k]'),function(tr){tr.onclick=function(ev){if(ev.target.closest&&ev.target.closest('.idc'))return;SEL=tr.dataset.k;marcarSel();renderDetalle(SEL)}});
+  Array.prototype.forEach.call($('ranking').querySelectorAll('.idc'),function(el){el.onclick=function(ev){ev.stopPropagation();copiarId(el)}});
+  marcarSel();
+}
+function marcarSel(){Array.prototype.forEach.call($('ranking').querySelectorAll('tr[data-k]'),function(tr){tr.className=tr.dataset.k===SEL?'sel':''})}
+var NOMBRES={suspension_piloto:['Suspensiones como piloto','antecedente'],suspension_pasajero:['Suspensiones como pasajero','antecedente'],invitacion_pibox:['Invitaciones Pibox','antecedente'],invitacion_rent:['Invitaciones Rent','antecedente'],expulsion:['Expulsiones','antecedente'],baneo_imei:['Baneo de IMEI','antecedente'],conducta_inapropiada:['Conducta inapropiada confirmada','antecedente'],cancelacion_piloto:['Cancelaciones propias','negativa'],finalizados:['Experiencia (servicios finalizados)','base'],antiguedad:['Antigüedad como piloto','base'],activacion_express:['Activación express','negativa'],sin_novedades:['Servicios sin novedad y a tiempo','desempeño'],alto_valor:['Responsabilidad en alto valor','desempeño'],cumplimiento_reservas:['Cumplimiento de reservas','desempeño'],recaudo_24h:['Recaudo pagado en 24 h hábiles','desempeño'],recaudo_entregado:['Recaudos entregados bien','desempeño'],calificacion_pasajero:['Calificación de los pasajeros','desempeño']};
+var PARAMS=null;
+function pct(x,d){return (x*100).toFixed(d==null?0:d).replace('.',',')+' %'}
+function dias(n){if(n>=365){var a=n/365;return a%1<0.1?Math.round(a)+(Math.round(a)===1?' año':' años'):a.toFixed(1).replace('.',',')+' años'}return n>=60?Math.round(n/30)+' meses':n+' días'}
+function plural(n,s,p){return n+' '+(n===1?s:p)}
+// Qué pasó (en palabras) + cómo se convierte en puntos, por variable
+function explicar(v,s,r){
+  var d=s.detalle, t=r.tipo, P=PARAMS||CFG.parametros;
+  if(EVENTOS.indexOf(v)>=0){
+    var c=P.eventos[v], nombre=NOMBRES[v][0].toLowerCase();
+    var vent=d.desde?'desde el '+d.desde:'en los últimos '+dias(P.general.ventana_eventos_dias);
+    if(!d.n_eventos) return {que:'Sin '+nombre+' registradas '+vent+'.',como:'Sin eventos = 5 de 5. No descuenta nada.'};
+    var fuera=d.n_eventos-d.en_ventana, lista=(d.edades_dias||[]).slice().sort(function(a,b){return a-b}).map(function(e){return 'hace '+dias(e)}).join(', ');
+    var que=(d.en_ventana?plural(d.en_ventana,'evento','eventos')+' ('+lista+')':'Ninguno '+vent)+(fuera?'; '+plural(fuera,'evento','eventos')+' fuera del período ('+(d.desde?'antes del '+d.desde:'más de '+dias(P.general.ventana_eventos_dias))+') ya no cuenta':'')+'.';
+    if(!d.en_ventana) return {que:que,como:'Sin eventos en el período = 5 de 5. No descuenta nada.'};
+    var como=(d.sin_decaimiento?'Cada evento pesa 1 sin importar la fecha (todos los casos '+vent+' cuentan igual)':'Cada evento pesa 1 el día que ocurre y la mitad cada '+dias(c.semivida_dias))+'; hoy suman <b>'+d.carga+'</b> de un tope de '+d.tope+' (con '+d.tope+' o más la variable llega a 0).';
+    return {que:que,como:como};
+  }
+  function pt(c,k){var x=c[k]; return typeof x==='object'?x[t]:x}
+  if(v==='antiguedad'){return {que:'Activado como piloto hace <b>'+d.dias+' días</b>'+(d.desde!=='registro'?' ('+d.desde+')':' (fecha de registro)')+'.',como:'Sube en línea recta hasta los '+d.dias_ref+' días y ahí llega a 5. Un recién activado vale 0: la confianza se gana con el tiempo.'};}
+  if(v==='activacion_express'){var c=P.eventos[v]; if(!d.express) return {que:'Activación normal (con validación completa).',como:'Sin descuento.'};
+    return {que:'Entró por <b>activación express</b> hace '+d.dias_desde_activacion+' días.',como:'Descuenta completo el día de la activación y se apaga a la mitad cada '+dias(c.semivida_dias)+' (hoy pesa '+d.carga+' de '+d.tope+').'};}
+  if(v==='cancelacion_piloto'){var c=P.tasas[v];
+    return {que:'Canceló <b>'+d.x+' de '+d.n+'</b> servicios que dependían de él en los últimos '+dias(d.ventana_dias||90)+' ('+pct(d.tasa_cruda,1)+'). '+(d.excluidos_no_atribuibles?'No se le cuentan '+d.excluidos_no_atribuibles+' cancelados por el pasajero o la plataforma.':'')+' Lo anterior a ese período no castiga.',
+            como:'Ajustado por volumen queda en '+pct(d.tasa_ajustada,1)+'. La referencia de su tipo es '+pct(d.referencia_p0)+': hasta ahí no resta (y cancelar menos NO suma); por encima resta, hasta el máximo en '+pct(pt(c,'x_score0'))+'.'};}
+  if(v==='finalizados'){
+    return {que:'<b>'+d.n+'</b> servicios finalizados en la ventana'+(d.tasa_finalizacion!=null?' (terminó el '+pct(d.tasa_finalizacion)+' de los que dependían de él)':'')+'.',
+            como:'La experiencia suma rápido al principio y se llena a los '+d.n_ref+' servicios; de ahí en adelante no da más puntos.'};}
+  if(v==='sin_novedades'){var c=P.tasas[v];
+    return {que:'<b>'+d.x+' de '+d.n+'</b> servicios finalizados en el último '+dias(d.ventana_dias||90).replace('1 año','año')+' salieron sin novedad y a tiempo ('+pct(d.tasa_cruda,1)+').',
+            como:'Ajustado por volumen: '+pct(d.tasa_ajustada,1)+'. Referencia '+pct(d.referencia_p0)+': por encima suma, por debajo resta ('+pct(c.x_score5)+' = lo mejor, '+pct(c.x_score0)+' = lo peor).'};}
+  if(v==='alto_valor'){var c=P.tasas[v], ex=d.exposicion, nivel=ex>=0.8?'alta':ex>=0.4?'media':'baja';
+    return {que:'<b>'+d.n_alto_valor+'</b> servicios de alto valor ('+pct(d.proporcion)+' de sus servicios), <b>'+d.ok+'</b> sin novedad.',
+            como:'Cumplimiento ajustado '+pct(d.cumplimiento_ajustado,1)+' frente a la referencia '+pct(c.p0)+': por encima suma, por debajo resta, siempre en proporción a la exposición '+nivel+' ('+ex.toFixed(2)+' de 1: se necesitan '+c.n_ref+' servicios de alto valor y que sean el '+pct(c.prop_ref)+' del total). Hacer servicios caros no suma por sí solo.'};}
+  if(v==='recaudo_24h'){var c=P.tasas[v];
+    var extra=[]; if(d.vencidos_sin_pagar) extra.push('<b>'+d.vencidos_sin_pagar+' vencido'+(d.vencidos_sin_pagar>1?'s':'')+' sin pagar</b>'); if(d.pendientes_en_plazo) extra.push(d.pendientes_en_plazo+' pendiente'+(d.pendientes_en_plazo>1?'s':'')+' todavía en plazo (no cuenta)');
+    return {que:'Tuvo <b>'+d.episodios+'</b> recaudo'+(d.episodios>1?'s':'')+' sin abonar en el momento; pagó <b>'+d.a_tiempo+' de '+d.n+'</b> dentro de '+d.limite_horas+' h hábiles'+(d.tarde?', '+d.tarde+' tarde':'')+(extra.length?'; '+extra.join(', '):'')+'.',
+            como:'Las horas corren de lunes a viernes (sábado y domingo no cuentan). Ajustado por volumen: '+pct(d.tasa_ajustada,1)+'. Referencia '+pct(d.referencia_p0)+': por encima suma, por debajo resta.'};}
+  if(v==='recaudo_entregado'){var c=P.tasas[v];
+    var extra=[]; if(d.no_pago) extra.push('<b>'+d.no_pago+' sin entregar</b> ($'+Math.round(d.monto_no_pagado).toLocaleString('es-CO')+')'); if(d.novedad) extra.push(d.novedad+' con novedad (entregado'+(d.novedad>1?'s':'')+' después de '+d.plazo_horas_habiles+' h hábiles)'); if(d.en_plazo) extra.push(d.en_plazo+' todavía en plazo (no cuenta)');
+    return {que:'Tuvo que entregar <b>'+d.recaudos+'</b> recaudo'+(d.recaudos>1?'s':'')+' contra entrega ($'+Math.round(d.monto_total).toLocaleString('es-CO')+') en los últimos '+dias(d.ventana_dias||90)+'; entregó bien <b>'+d.bien+'</b>'+(extra.length?'; '+extra.join(', '):'')+'.',
+            como:'"Bien" = su billetera Picash volvió a cero dentro de '+d.plazo_horas_habiles+' h hábiles. Un no pago cuenta como '+d.peso_no_pago+' novedades. Ajustado por volumen: '+pct(d.tasa_ajustada,1)+'. Referencia '+pct(d.referencia_p0)+': por encima suma, por debajo resta ('+pct(c.x_score5)+' = lo mejor, '+pct(c.x_score0)+' = lo peor).'};}
+  if(v==='calificacion_pasajero'){var c=P.tasas[v];
+    return {que:'Los pasajeros lo calificaron en <b>'+d.n+'</b> servicios finalizados en los últimos '+dias(d.ventana_dias||180)+': promedio <b>'+d.promedio_crudo.toFixed(2)+'</b> de 5 (sólo notas 1–5; no cuentan los que no calificaron ni los que saltaron la calificación).',
+            como:'Ajustado por volumen queda en '+d.promedio_ajustado.toFixed(2)+' (con pocas notas se acerca a la referencia). Referencia '+Number(d.referencia_p0).toFixed(2)+': por encima suma, por debajo resta ('+Number(c.x_score5).toFixed(2)+' = lo mejor, '+Number(c.x_score0).toFixed(2)+' = lo peor).'};}
+  if(v==='cumplimiento_reservas'){var c=P.tasas[v];
+    return {que:'Cumplió <b>'+d.cumplidas+' de '+d.n+'</b> reservas que dependían de él en los últimos '+dias(d.ventana_dias||90)+' ('+pct(d.tasa_cruda,1)+'). '+(d.no_atribuibles_excluidas?d.no_atribuibles_excluidas+' con causa ajena no se cuentan.':''),
+            como:'Ajustado por volumen: '+pct(d.tasa_ajustada,1)+'. Referencia '+pct(d.referencia_p0)+': por encima suma, por debajo resta.'};}
+  return {que:'',como:''};
+}
+function btnSec(){return '<button class="b3d sec" onclick="toggleSec(this)" title="Expandir o contraer todas las variables de esta sección"><i>▾</i>Expandir todo</button>'}
+function togglePleg(b){var f=b.closest('.fila'); f.classList.toggle('abierta'); syncSec(f.closest('.sec'))}
+function toggleSec(b){var sec=b.closest('.sec'), filas=sec.querySelectorAll('.fila.plegable'), abrir=!b.classList.contains('on');
+  Array.prototype.forEach.call(filas,function(f,i){setTimeout(function(){f.classList.toggle('abierta',abrir)},i*60)}); b.classList.toggle('on',abrir); b.lastChild.textContent=abrir?'Contraer todo':'Expandir todo'}
+function syncSec(sec){if(!sec)return; var b=sec.querySelector('.b3d.sec'); if(!b)return; var filas=sec.querySelectorAll('.fila.plegable'), ab=sec.querySelectorAll('.fila.plegable.abierta').length;
+  var todas=filas.length&&ab===filas.length; b.classList.toggle('on',todas); b.lastChild.textContent=todas?'Contraer todo':'Expandir todo'}
+function colorSub(x){return x>=4?'#16a34a':x>=3?'#65a30d':x>=2?'#ca8a04':x>=1?'#ea580c':'#dc2626'}
+function filaHTML(v,s,c,r){
+  var e=explicar(v,s,r), sub=s.score, esAnt=esPenal(v), ef;
+  if(!c) ef='<div class="ef cero">Peso 0: no influye</div>';
+  else if(c.bloque==='base') ef='<div class="ef pos"><b>+'+c.aporte.toFixed(2)+'</b> a la base<br><small>pesa '+pct(c.peso_efectivo)+' de la base (máx. +'+(c.peso_efectivo*(r.contribuciones._bloques.base_max||3.5)).toFixed(2)+')</small></div>';
+  else if(c.aporte>0.0005) ef='<div class="ef pos"><b>+'+c.aporte.toFixed(2)+'</b> puntos<br><small>mejor que la referencia (balance +'+(c.balance*100).toFixed(0)+' %); podría sumar hasta +'+c.max_ganancia.toFixed(2)+'</small></div>';
+  else if(c.aporte<-0.0005) ef='<div class="ef neg"><b>'+c.aporte.toFixed(2)+'</b> puntos<br><small>'+(c.bloque==='mixta'?'peor que la referencia (balance '+(c.balance*100).toFixed(0)+' %)':'antecedente')+'; podría restar hasta −'+c.max_perdida.toFixed(2)+'</small></div>';
+  else ef='<div class="ef cero">'+(c.bloque==='mixta'?'Igual que la referencia: 0':'No resta')+'<br><small>podría '+(c.bloque==='mixta'?'sumar hasta +'+c.max_ganancia.toFixed(2)+' o ':'')+'restar hasta −'+c.max_perdida.toFixed(2)+'</small></div>';
+  return '<div class="fila plegable" data-v="'+v+'"><div><button class="b3d" title="Ver / ocultar el detalle de esta variable" onclick="togglePleg(this)"><i>▾</i></button></div><div class="nom">'+NOMBRES[v][0]+'<small>'+v+'</small></div>'+
+    '<div><div class="que pleg-min"><small>'+esc(detVar(v,s)||'')+(detVar(v,s)?' · ':'')+'clic en el botón para ver cómo se calculó</small></div><div class="que pleg">'+e.que+'<br><small>'+e.como+'</small></div></div>'+
+    '<div><div class="barra"><i style="width:'+(sub/5*100)+'%;background:'+colorSub(sub)+'"></i></div><div class="pts"><b>'+sub.toFixed(2)+'</b> de 5 puntos</div></div>'+ef+'</div>';
+}
+async function renderDetalle(k,destino){
+  var pintar=function(html){if(destino){destino.innerHTML=html}else{$('detalle').innerHTML=html}};
+  var partes=k.split('|');
+  var d=await api('/api/gamification/detalle?corte='+$('hoy').value+'&piloto_id='+encodeURIComponent(partes[0])+'&tipo='+partes[1]);
+  if(!d.ok){pintar('<h2>Desglose</h2><div class="alerta">'+esc(d.error)+'</div>');return}
+  var r=d.detalle; var b=r.contribuciones._bloques;
+  var h='<h2>Desglose · '+r.piloto_id+' '+r.nombre+' · '+r.tipo+'</h2>';
+  if(!b){pintar(h+'<div class="alerta">Sin score: no tiene servicios en la ventana sobre los que evaluar el desempeño.</div>');return}
+  var sc=Math.max(0,Math.min(5,b.nota?0:b.score_sin_clip));
+  h+='<div class="resumen"><div class="paso"><div class="k">1 · Base ganada</div><div class="v">'+b.A_base.toFixed(2)+' <small>/ '+b.base_max.toFixed(1)+'</small></div><div class="t">'+(b.nota?'piloto nuevo sin servicios: arranca en 0':'experiencia y antigüedad como piloto')+'</div></div><div class="flecha">+</div>'+
+     '<div class="paso"><div class="k">2 · Mejor que la referencia</div><div class="v">+'+(b.ganancia||0).toFixed(2)+'</div><div class="t">'+(b.confianza<1?'ganado al '+Math.round(b.confianza*100)+' % (poca evidencia)':'lo que hace mejor que el promedio')+'</div></div><div class="flecha">−</div>'+
+     '<div class="paso"><div class="k">3 · Peor + antecedentes</div><div class="v">−'+(b.perdida||0).toFixed(2)+'</div><div class="t">'+(b.perdida>0?'lo que hace peor y su historial':'nada que restar')+'</div></div><div class="flecha">=</div>'+
+     '<div class="paso"><div class="k">4 · Score</div><div class="v">'+sc.toFixed(2)+'</div><div class="t">'+b.A_base.toFixed(2)+' + '+(b.ganancia||0).toFixed(2)+' − '+(b.perdida||0).toFixed(2)+(b.score_sin_clip>5||b.score_sin_clip<0?' (recortado a 0–5)':'')+'</div></div>'+
+     (r.tope_por_regla!=null?'<div class="flecha">→</div><div class="paso"><div class="k">5 · Regla</div><div class="v">tope '+r.tope_por_regla.toFixed(1)+'</div><div class="t">'+r.alertas.join(', ')+'</div></div>':'')+
+     '<div class="flecha">=</div><div class="paso final"><div class="k">Score final</div><div class="v">'+fmt(r.score_final)+' <small>'+(r.banda||'')+'</small></div><div class="t">'+(r.vigencia==='DEFINITIVO'?'definitivo: '+r.n_aplicables+' servicios (mín. '+r.n_min+')':'PROVISIONAL: sólo '+r.n_aplicables+' servicios de los '+r.n_min+' necesarios')+'</div></div></div>';
+  if(r.cupo){var cp=r.cupo; h+='<div class="sec" style="margin-top:6px"><h3>Cupo de confianza en plata <small>(qué monto se le puede confiar en valor declarado o contra entrega)</small></h3>'+
+    '<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span class="pill" style="background:'+(CUPO_COL[cp.tramo]||'#9ca3af')+';font-size:13px;padding:4px 10px">'+cp.tramo.replace('_',' ')+'</span><b style="font-size:16px">'+cp.texto+(cp.moneda?' '+cp.moneda:'')+'</b></div>'+
+    '<div class="nota">Cómo se llegó: '+(cp.motivos||[]).join(' → ')+'.</div></div>';}
+  if(r.estado==='BLOQUEADO') h+='<div class="alerta">⛔ <b>Bloqueado por regla de riesgo</b> ('+r.alertas.join(', ')+'). El score se calcula igual pero no habilita nada.</div>';
+  else if(r.estado==='RESTRINGIDO') h+='<div class="alerta">⚠ <b>Restringido</b>: '+r.restricciones_activas.concat((r.documentos||{}).restringe||[]).join(' · ')+'. El score se muestra, pero la restricción manda.</div>';
+  if(r.alertas.length&&r.estado!=='BLOQUEADO'&&r.tope_por_regla==null) h+='<div class="alerta">ℹ Reglas activas sólo como alerta (la conducta ya la mide el score): '+r.alertas.join(', ')+'</div>';
+  var dc=r.documentos||{}, dd=dc.detalle||{};
+  if(dd.licencia!==undefined){
+    var items=[['Licencia (RUNT)',dd.licencia+(dd.runt_consultado?' · consultado '+dd.runt_consultado:'')],['Policía',dd.policia],['SOAT',dd.soat_vence?'vence '+dd.soat_vence:'sin dato'],['Tecnomecánica',dd.tecno_vence?'vence '+dd.tecno_vence:'sin dato']];
+    h+='<div class="sec"><h3>Documentos y habilitación</h3><p class="intro">No dan ni quitan puntos: una condición vencida restringe o alerta según parametros.yaml → documentos.</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px">'+
+       items.map(function(it){return '<div style="background:#f6f6f8;border-radius:8px;padding:8px 10px"><div style="font-size:11px;color:var(--muted)">'+it[0]+'</div><div>'+it[1]+'</div></div>'}).join('')+'</div>'+
+       (dc.restringe&&dc.restringe.length?'<div class="alerta" style="margin-top:8px">⛔ '+dc.restringe.join('<br>')+'</div>':'')+
+       (dc.alertas&&dc.alertas.length?'<div class="alerta" style="margin-top:8px;background:#fffbe6;border-color:#f0dc8a">⚠ '+dc.alertas.join('<br>')+'</div>':'')+
+       (dc.por_vencer&&dc.por_vencer.length?'<div class="nota" style="margin-top:6px">⏳ '+dc.por_vencer.join(' · ')+'</div>':'')+'</div>';
+  }
+  var noap=[], sind=[];
+  h+='<div class="sec"><h3>Base ganada (sólo suma)'+btnSec()+'</h3><p class="intro">Experiencia y antigüedad: la confianza que se gana con el tiempo, hasta '+b.base_max.toFixed(1)+'. Un piloto recién activado arranca en 0 y va subiendo.</p>';
+  Object.keys(r.sub_scores).forEach(function(v){var s=r.sub_scores[v];if(bloqueDe(v)!=='base')return;if(s.score==null){(s.motivo==='no_aplica'?noap:sind).push(NOMBRES[v][0]);return}h+=filaHTML(v,s,r.contribuciones[v],r)});
+  h+='</div><div class="sec"><h3>Comportamiento (suma o resta según la referencia)'+btnSec()+'</h3><p class="intro">La misma variable suma si el piloto está mejor que el promedio de su tipo y resta si está peor. Igual que el promedio = 0.</p>';
+  Object.keys(r.sub_scores).forEach(function(v){var s=r.sub_scores[v];if(bloqueDe(v)!=='mixta')return;if(s.score==null){(s.motivo==='no_aplica'?noap:sind).push(NOMBRES[v][0]);return}h+=filaHTML(v,s,r.contribuciones[v],r)});
+  h+='</div><div class="sec"><h3>Sólo restan: cancelaciones, antecedentes y activación'+btnSec()+'</h3><p class="intro">Nada de esto suma: cancelar como el promedio o menos vale 0, y un historial limpio vale 0. Cada evento pierde peso con el tiempo.</p>';
+  Object.keys(r.sub_scores).forEach(function(v){var s=r.sub_scores[v];if(bloqueDe(v)!=='negativa')return;if(s.score==null){(s.motivo==='no_aplica'?noap:sind).push(NOMBRES[v][0]);return}h+=filaHTML(v,s,r.contribuciones[v],r)});
+  h+='</div>';
+  if(noap.length) h+='<div class="nota">No aplican en '+r.tipo+' (fuera del cálculo, no cuentan como 0): '+noap.join(', ')+'.</div>';
+  if(sind.length) h+='<div class="nota">Sin dato para evaluar (fuera del cálculo): '+sind.join(', ')+'.</div>';
+  pintar(h);
+}
+$('tipo').onchange=function(){renderPesos();renderTabla()}; $('hoy').onchange=function(){SEL=null;$('mes').value=$('hoy').value.slice(0,7);recalc();rebuscar()}; $('soloDef').onchange=function(){recalc()}; $('todosMes').onchange=function(){recalc()}; $('soloRestr').onchange=function(){recalc()};
+// v3.3.171: si hay un piloto buscado, al cambiar el corte se vuelve a buscar. Antes el
+// panel quedaba pegado al corte con el que se buscó (hoy, por defecto) y decía "sin
+// score al corte 2026-09-21" mientras el ranking de abajo ya estaba en otro corte.
+function rebuscar(){ if($('bValor').value.trim() && $('bRes').innerHTML) buscar(); }
+// Mes → fecha de corte = último día del mes (o hoy si es el mes en curso) y, si el
+// filtro está activo, sólo los pilotos cuyo último servicio cayó en ese mes.
+$('mes').onchange=function(){var v=$('mes').value; if(!v) return; var y=+v.slice(0,4), m=+v.slice(5,7);
+  var fin=new Date(Date.UTC(y,m,0)).toISOString().slice(0,10); $('hoy').value=fin>CFG.hoy?CFG.hoy:fin; SEL=null; recalc(); rebuscar()};
+
+// ── Buscador ──
+$('bBtn').onclick=buscar; $('bValor').onkeydown=function(e){if(e.key==='Enter')buscar()};
+var BUSCAR_SEQ=0;
+async function buscar(){
+  var v=$('bValor').value.trim(); if(!v) return; var seq=++BUSCAR_SEQ; $('bMsg').textContent='buscando…'; $('bRes').innerHTML='<div class="res"><small>calculando al corte '+$('hoy').value+'…</small></div>';
+  var d=await api('/api/gamification/buscar?tipo='+$('bTipo').value+'&valor='+encodeURIComponent(v)+'&corte='+$('hoy').value);
+  if(seq!==BUSCAR_SEQ) return;
+  if(!d.ok){$('bMsg').innerHTML='<span class="err">'+esc(d.error)+'</span>';return}
+  $('bMsg').textContent=(d.resultados.length?d.resultados.length+' resultado'+(d.resultados.length>1?'s':''):'sin resultados')+' · corte '+d.corte+(d.dataset_listo?'':' · score calculado al momento para este piloto (el ranking completo del corte sigue calculándose)');
+  $('bRes').innerHTML=d.resultados.map(function(f){ var sinTope=f.scores===null; f.scores=f.scores||[];
+    var sc=f.scores.length?f.scores.map(function(s){return '<span class="sc-pill" title="'+(s.observaciones||[]).join(' · ').replace(/"/g,'&quot;')+'">'+s.tipo+' <b>'+fmt(s.score_final)+'</b> <span class="pill b-'+s.banda+'">'+(s.banda||'SIN SCORE')+'</span> <small>'+s.vigencia.toLowerCase()+' · n='+s.n_aplicables+(s.estado!=='OK'?' · <span class="est-'+s.estado+'">'+s.estado+'</span>':'')+'</small></span>'}).join(''):
+      '<small>'+(f.scores===null?'más de 5 resultados: el score se calcula sólo para los primeros (afina la búsqueda)':'sin score al corte '+d.corte+' (no tiene servicios en la ventana'+(f.tipo_cuenta!=='Piloto'?'; es cuenta de '+f.tipo_cuenta:'')+')')+'</small>';
+    var est=f.estado, chips=['expulsado','suspendido','piloto_suspendido','desactivado'].filter(function(k){return est[k]===true}).map(function(k){return '<span class="flag si">'+k.replace('_',' ')+'</span>'}).join('');
+    return '<div class="res"><div class="nom"><b>'+esc(f.nombre||'(sin nombre)')+'</b> <span class="pill" style="background:#6a21d3">'+f.tipo_cuenta+'</span> '+chips+
+      '<small>'+idCell(f.id_user,'id')+' · doc. '+esc(f.documento||'—')+' · '+esc(f.celular||'—')+' · '+esc(f.correo||'—')+'</small><div class="scores">'+sc+'</div></div>'+
+      '<div class="acc"><button class="p" onclick="verHoja(\''+f.id_user+'\')">Hoja de vida</button>'+
+      (f.scores.length?f.scores.map(function(s){return '<button class="s" onclick="resumenScore(\''+s.piloto_id+'|'+s.tipo+'\')">Resumen Score'+(f.scores.length>1?' '+s.tipo:'')+'</button><button class="s" onclick="verHistorial(\''+s.piloto_id+'\',\''+s.tipo+'\')">Historial mensual'+(f.scores.length>1?' '+s.tipo:'')+'</button>'}).join(''):
+       '<button class="s" disabled title="sin score en este corte">Resumen Score</button>')+'</div></div>'}).join('');
+}
+function esc(t){return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function resumenScore(k){
+  var ov=$('rsOv'); if(!ov){ov=document.createElement('div');ov.id='rsOv';ov.className='ov';ov.onclick=function(e){if(e.target===ov)ov.remove()};document.body.appendChild(ov)}
+  ov.innerHTML='<div class="hv"><div class="cab"><h3>Resumen Score <small>· '+esc(k.replace('|',' · '))+'</small></h3><button onclick="$(\'rsOv\').remove()">Cerrar</button></div><div class="cu" id="rsCu">Calculando…</div></div>';
+  renderDetalle(k,$('rsCu'));
+}
+
+// ── Historial mensual: score y variables del piloto al cierre de cada mes ──
+function detVar(v,sv){ if(!sv||sv.score==null) return ''; var d=sv.detalle||{};
+  if(EVENTOS.indexOf(v)>=0) return d.en_ventana?d.en_ventana+' ev.':'sin';
+  switch(v){
+    case 'antiguedad': return d.dias+' d';
+    case 'activacion_express': return d.express?'express':'normal';
+    case 'finalizados': return d.n+' svc';
+    case 'cancelacion_piloto': return d.x+'/'+d.n;
+    case 'sin_novedades': return d.x+'/'+d.n;
+    case 'alto_valor': return d.ok+'/'+d.n_alto_valor;
+    case 'recaudo_24h': return d.a_tiempo+'/'+d.n+(d.vencidos_sin_pagar?' · '+d.vencidos_sin_pagar+' venc.':'');
+    case 'recaudo_entregado': return d.bien+'/'+d.recaudos+(d.no_pago?' · '+d.no_pago+' sin pagar':'');
+    case 'calificacion_pasajero': return Number(d.promedio_crudo).toFixed(2)+' ('+d.n+')';
+    case 'cumplimiento_reservas': return d.cumplidas+'/'+d.n;
+  } return '';
+}
+async function verHistorial(pid,tipo,meses){
+  meses=meses||6;
+  var ov=$('hsOv'); if(!ov){ov=document.createElement('div');ov.id='hsOv';ov.className='ov';ov.onclick=function(e){if(e.target===ov)ov.remove()};document.body.appendChild(ov)}
+  ov.innerHTML='<div class="hv" style="width:min(1400px,100%)"><div class="cab"><h3>Historial mensual <small>· '+esc(pid)+' · '+esc(tipo)+'</small></h3><button onclick="$(\'hsOv\').remove()">Cerrar</button></div><div class="cu">Calculando el score al cierre de cada uno de los últimos '+meses+' meses (consultas por mes a ClickHouse)…</div></div>';
+  var d=await api('/api/gamification/historial?piloto_id='+encodeURIComponent(pid)+'&tipo='+tipo+'&meses='+meses);
+  if(!d.ok){ov.querySelector('.cu').innerHTML='<div class="alerta">'+esc(d.error)+'</div>';return}
+  var ms=d.meses, nombre=(ms.map(function(x){return x.resultado&&x.resultado.nombre}).filter(Boolean)[0])||'';
+  // variables: las que aplican al tipo y tienen dato en algún mes, en el orden base → mixtas → negativas
+  var vars=[].concat(BASE,MIXTAS,NEGATIVAS).filter(function(v){return ms.some(function(x){return x.resultado&&x.resultado.sub_scores[v]&&x.resultado.sub_scores[v].score!=null})});
+  var h='<div class="nota" style="margin:0 0 8px">Cada fila es el piloto <b>al cierre de ese mes</b>: las mismas variables y ventanas del score, ancladas a esa fecha. Sub-score 0–5 y, debajo, el dato que lo produce (x/n, promedio, días).</div>';
+  h+='<div class="rk"><table><thead><tr><th>Mes</th><th class="num">Score</th><th>Banda</th><th>Estado</th><th class="num" title="servicios que dependieron del piloto en la ventana">n</th><th>Cupo</th>'+vars.map(function(v){return '<th class="num" title="'+v+'">'+(NOMBRES[v]||[v])[0]+'</th>'}).join('')+'</tr></thead><tbody>';
+  ms.forEach(function(x){var r=x.resultado;
+    if(!r){h+='<tr><td><b>'+mesTexto(x.mes)+'</b><br><small>'+x.corte+'</small></td><td colspan="'+(5+vars.length)+'"><small>sin servicios en la ventana de ese corte</small></td></tr>';return}
+    h+='<tr><td><b>'+mesTexto(x.mes)+'</b><br><small>al '+x.corte+'</small></td><td class="sc nuevo"><b>'+fmt(r.score_final)+'</b></td><td><span class="pill b-'+r.banda+'">'+(r.banda||'SIN SCORE')+'</span><br><small>'+r.vigencia.toLowerCase()+'</small></td><td class="est-'+r.estado+'">'+r.estado+'</td><td class="num">'+r.n_aplicables+'</td><td>'+cupoCell(r.cupo)+'</td>'+
+      vars.map(function(v){var sv=r.sub_scores[v]; if(!sv||sv.score==null) return '<td class="num"><small>—</small></td>';
+        var c=r.contribuciones[v], ap=c&&c.aporte!=null?c.aporte:null, col=colorSub(sv.score);
+        return '<td class="num" title="'+esc(v)+(ap!=null?' · aporte '+(ap>=0?'+':'')+ap.toFixed(2):'')+'"><b style="color:'+col+'">'+sv.score.toFixed(1)+'</b><br><small>'+esc(detVar(v,sv))+'</small></td>'}).join('')+'</tr>'});
+  h+='</tbody></table></div>';
+  h+='<div class="busq" style="margin-top:10px"><button class="s" onclick="verHistorial(\''+esc(pid)+'\',\''+esc(tipo)+'\',12)">Ver 12 meses</button><small>calculado en '+d.t_seg+' s</small></div>';
+  ov.querySelector('.cab h3').innerHTML='Historial mensual <small>· '+esc(nombre)+' · '+esc(pid)+' · '+esc(tipo)+'</small>';
+  ov.querySelector('.cu').innerHTML=h;
+}
+
+// ── Hoja de vida (ventana emergente, misma ficha que Consulta de Datos del portal) ──
+async function verHoja(id,desde,hasta){
+  var ov=$('hvOv'); if(!ov){ov=document.createElement('div');ov.id='hvOv';ov.className='ov';ov.onclick=function(e){if(e.target===ov)ov.remove()};document.body.appendChild(ov)}
+  ov.innerHTML='<div class="hv"><div class="cab"><h3>Hoja de vida</h3><button onclick="$(\'hvOv\').remove()">Cerrar</button></div><div class="cu">Consultando…</div></div>';
+  // La ficha es la MISMA de Consulta de Datos del portal (mismo endpoint, misma auditoría).
+  var q='/api/consulta_datos/buscar?tipo=id_usuario&valor='+encodeURIComponent(id)+(desde?'&desde='+desde:'')+(hasta?'&hasta='+hasta:'');
+  var d=await api(q);
+  if(!d.ok){ov.querySelector('.cu').innerHTML='<div class="alerta">'+esc(d.error||'sin acceso a Consulta de Datos')+'</div>';return}
+  if(!d.filas||!d.filas.length){ov.querySelector('.cu').innerHTML='<div class="alerta">Consulta de Datos no encontró la cuenta '+esc(id)+'.</div>';return}
+  var h=d.filas[0], e=h.estado||{}, v=h.vinculacion||{}, b=h.bloqueos||{}, c=h.ultima_conexion||{}, ba=h.bloqueo_actual||{}, ff=h.foto_facial||{};
+  var rg=d.rango_servicios||{}, rgTxt=(rg.desde||rg.hasta)?((rg.desde||'…')+' → '+(rg.hasta||'…')):'histórico';
+  function campo(l,x){return '<div class="hv-c"><span>'+l+'</span><span>'+(x==null||x===''?'—':x)+'</span></div>'}
+  function flag(l,x){return '<span class="flag '+(x===true?'si':x===false?'no':'nd')+'">'+l+': '+(x===true?'SÍ':x===false?'no':'s/d')+'</span>'}
+  function tabla(rol,m){ m=m||{}; var T={mensajeria_b2b:'Mensajería B2B',mensajeria_b2c:'Mensajería B2C',rent:'Rent',total:'Total'},E=['finalizado','cancelado_piloto','cancelado_usuario','cancelado_plataforma','expirado','en_curso','otro','total'];
+    return '<b>Como '+rol+'</b><table><thead><tr><th></th>'+E.map(function(x){return '<th class="num">'+x.replace('cancelado_','canc. ').replace('_',' ')+'</th>'}).join('')+'</tr></thead><tbody>'+
+      Object.keys(T).map(function(t){var f=m[t]||{}; return '<tr'+(t==='total'?' style="font-weight:700"':'')+'><td>'+T[t]+'</td>'+E.map(function(x){return '<td class="num">'+(f[x]||0)+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table>'}
+  var foto=ff.url||h.pssg_photo_url;
+  ov.querySelector('.hv').innerHTML='<div class="cab"><div><h3>'+esc(h.name_user||'(sin nombre)')+' <small>· '+esc(h.tipo_cuenta||'')+' · '+esc(h.id_user)+'</small></h3></div><button onclick="$(\'hvOv\').remove()">Cerrar</button></div><div class="cu">'+
+   (ba.activo?'<div class="alerta"><b>Bloqueo actual: '+esc(ba.tipo||'')+'</b>'+(ba.motivo?' · '+esc(ba.motivo):'')+(ba.desde?' · desde '+esc(ba.desde):'')+(ba.hasta?' hasta '+esc(ba.hasta):(ba.permanente?' · permanente':''))+'</div>':'')+
+   '<div class="hv-g">'+
+   '<div class="hv-p" style="display:flex;gap:12px;align-items:flex-start">'+(foto?'<img class="foto" src="'+esc(foto)+'" alt="foto">':'<div class="foto"></div>')+'<div style="flex:1"><h4>Identidad</h4>'+campo('Documento',esc(h.cod_identification))+campo('Nacimiento',esc(String(h.birth_date||'').slice(0,10)))+campo('Cuenta creada',esc(String(h.creacion_cuenta||'').slice(0,16)))+(ff.fecha?campo('Foto facial',esc(ff.fecha)):'')+'</div></div>'+
+   '<div class="hv-p"><h4>Contacto</h4>'+campo('Celular',esc(h.txt_phone))+campo('Correo',esc(h.txt_email))+campo('IMEI (sesión)',esc(h.imei))+campo('IP aprox.',esc(h.coordenadas&&h.coordenadas!==', '?h.coordenadas:''))+'</div>'+
+   '<div class="hv-p"><h4>Estado de la cuenta</h4>'+flag('Expulsado',e.expulsado)+flag('Suspendido',e.suspendido)+flag('Piloto suspendido',e.piloto_suspendido)+flag('Desactivado',e.desactivado)+flag('Sesión bloqueada',e.sesion_bloqueada)+
+     '<div style="margin-top:6px">'+flag('Asociado',v.asociado)+flag('Dedicado',v.dedicado)+'</div></div>'+
+   '<div class="hv-p"><h4>Bloqueos (histórico completo)</h4>'+campo('Suspensiones',b.suspensiones)+campo('Expulsiones',b.expulsiones)+campo('Último',esc(b.ultimo))+(b.ultimo?campo('Motivo',esc(b.ultimo_motivo))+campo('Vigente',b.ultimo_vigente?'<span class="flag si">SÍ</span>':'no')+campo('Desde / hasta',esc((b.ultimo_desde||'—')+' / '+(b.ultimo_hasta||(b.ultimo_permanente?'permanente':'sin fin'))))+campo('Origen',esc(b.ultimo_origen||'')):'')+'</div>'+
+   '<div class="hv-p"><h4>Última conexión</h4>'+campo('Fecha',esc(c.fecha))+campo('Ubicación',c.lat?'<a target="_blank" href="https://maps.google.com/?q='+esc(c.lat)+','+esc(c.lon)+'">'+esc(c.lat+', '+c.lon)+'</a>':'')+campo('App',esc(c.app_version))+campo('Equipo',esc(((c.os||'')+' '+(c.modelo||'')).trim()))+'</div>'+
+   '</div>'+
+   '<div class="sec"><h3>Servicios <small>· '+esc(rgTxt)+'</small></h3><div class="busq" style="margin:4px 0 8px"><label>desde <input type="date" id="hvDesde" value="'+esc(String(rg.desde||'').slice(0,10))+'"></label><label>hasta <input type="date" id="hvHasta" value="'+esc(String(rg.hasta||'').slice(0,10))+'"></label><button class="s" onclick="verHoja(\''+esc(h.id_user)+'\',$(\'hvDesde\').value,$(\'hvHasta\').value)">Aplicar rango</button></div>'+
+   '<div class="hv-g">'+'<div class="hv-p">'+tabla('piloto',(h.servicios||{}).piloto)+'</div><div class="hv-p">'+tabla('usuario',(h.servicios||{}).usuario)+'</div></div></div>'+
+   '<div class="nota">Es la misma ficha del módulo Consulta de Datos: bloqueos, estado e identidad son el histórico completo; el rango sólo acota los servicios.</div></div>';
+}
+init();
+</script></body></html>

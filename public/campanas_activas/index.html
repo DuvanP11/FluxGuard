@@ -1,0 +1,1779 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Picap · Campañas Activas</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root{
+    --bg:#f0ecf8; --surface:#fff; --surface2:#ede9f5; --border:#d8d0ec;
+    --purple:#6b21a8; --purple2:#7c3aed; --purple-lt:#ede9f5; --purple-md:#a78bfa;
+    --text1:#1e1333; --text2:#6b5f8a; --text3:#a89fc0;
+    --red:#ef4444; --red-bg:#fef2f2; --red-text:#991b1b;
+    --amber:#f59e0b; --amber-bg:#fffbeb; --amber-text:#92400e;
+    --green:#22c55e; --green-bg:#f0fdf4; --green-text:#166534;
+    --blue:#3b82f6; --blue-bg:#eff6ff; --blue-text:#1e40af;
+    --radius:12px; --font:'Segoe UI',system-ui,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:var(--font);background:var(--bg);color:var(--text1);min-height:100vh;}
+
+  .topbar{background:linear-gradient(135deg,#4a0e8f 0%,#6b21a8 60%,#7c3aed 100%);padding:14px 28px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;box-shadow:0 2px 12px rgba(107,33,168,.25);}
+  .brand{display:flex;align-items:center;gap:14px;}
+  .brand-logo{width:44px;height:44px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 0 0 3px rgba(255,255,255,.3);}
+  .brand-title{font-size:16px;font-weight:700;color:#fff;letter-spacing:-.2px;}
+  .brand-sub{font-size:11px;color:#c4b5e8;margin-top:2px;}
+  .top-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+  .pill{font-size:11px;padding:3px 10px;border-radius:20px;font-weight:600;}
+  .pill-live{background:#d1fae5;color:#065f46;border:1px solid #6ee7b7;}
+  .pill-err{background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;}
+  .pill-load{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.3);}
+  #ts{font-size:11px;color:#c4b5e8;}
+  .refresh-btn{font-size:12px;padding:6px 16px;border-radius:20px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);cursor:pointer;color:#fff;font-weight:500;}
+  .refresh-btn:hover{background:rgba(255,255,255,.22);}
+  .back-link{font-size:12px;color:#e9d5ff;text-decoration:none;}
+  .back-link:hover{color:#fff;}
+
+  .wrap{max-width:1380px;margin:0 auto;padding:20px 20px 48px;}
+
+  /* FILTROS */
+  .filters-bar{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 18px;margin-bottom:16px;display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;}
+  .fgroup{display:flex;flex-direction:column;gap:4px;}
+  .fgroup label{font-size:10.5px;color:var(--text2);font-weight:600;text-transform:uppercase;letter-spacing:.3px;}
+  .filter-select,.filter-input{font-size:12px;padding:6px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text1);min-width:120px;}
+  .filter-select:focus,.filter-input:focus{outline:none;border-color:var(--purple-md);}
+  .seg{display:flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;}
+  .seg button{font-size:12px;padding:6px 14px;border:none;background:var(--surface);cursor:pointer;color:var(--text2);font-weight:600;border-right:1px solid var(--border);}
+  .seg button:last-child{border-right:none;}
+  .seg button.active{background:var(--purple);color:#fff;}
+  .clear-btn{font-size:12px;padding:6px 12px;border-radius:8px;border:1px solid var(--border);background:transparent;cursor:pointer;color:var(--text3);height:32px;}
+  .clear-btn:hover{color:var(--text2);background:var(--surface2);}
+  .chk{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text1);cursor:pointer;padding:6px 0;font-weight:500;}
+  .chk input{cursor:pointer;}
+  .inf{color:var(--amber);font-weight:700;cursor:help;}
+
+  /* TABS submódulos */
+  .tabs{display:flex;gap:6px;margin-bottom:16px;border-bottom:2px solid var(--border);}
+  .tab{font-size:13px;font-weight:600;padding:10px 20px;border-radius:10px 10px 0 0;border:1px solid var(--border);border-bottom:none;background:var(--surface2);color:var(--text2);cursor:pointer;margin-bottom:-2px;}
+  .tab.active{background:var(--surface);color:var(--purple2);border-bottom:2px solid var(--surface);}
+  .apply-btn{font-size:12px;padding:7px 16px;border-radius:8px;border:none;background:var(--purple);cursor:pointer;color:#fff;font-weight:600;height:32px;}
+  .apply-btn:hover{background:var(--purple2);}
+  .g-hint{font-size:11.5px;color:var(--text3);margin-bottom:10px;}
+  tr.g-master{cursor:pointer;}
+  tr.g-master:hover td{background:#f3effc;}
+  .g-caret{display:inline-block;color:var(--purple2);font-size:10px;width:12px;}
+  tr.g-det td{background:#faf8fe;font-size:11.5px;color:var(--text2);}
+  .dates{display:flex;gap:5px;align-items:center;}
+
+  /* KPI */
+  .kpi-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:18px;}
+  .kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;position:relative;overflow:hidden;}
+  .kpi-label{font-size:11px;color:var(--text2);margin-bottom:7px;}
+  .kpi-value{font-size:24px;font-weight:700;line-height:1;}
+  .kpi-sub{font-size:11px;color:var(--text3);margin-top:5px;}
+  .kpi-accent{position:absolute;bottom:0;left:0;height:3px;width:100%;}
+  .kpi.activa .kpi-value{color:var(--green);}
+  .kpi.vencida .kpi-value{color:var(--red);}
+  .kpi.prog .kpi-value{color:var(--blue);}
+  .kpi.purple .kpi-value{color:var(--purple2);}
+
+  /* CARDS / CHARTS */
+  .grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:16px;}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;}
+  .card-title{font-size:13px;font-weight:700;color:var(--text1);margin-bottom:4px;}
+  .card-hint{font-size:10.5px;color:var(--text3);margin-bottom:12px;}
+  .chart-box{position:relative;height:240px;}
+
+  /* TABLA */
+  .table-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px;}
+  .export-btn{font-size:12px;padding:6px 14px;border-radius:20px;border:1px solid var(--border);background:var(--surface);cursor:pointer;color:var(--purple2);font-weight:600;}
+  .export-btn:hover{background:var(--purple-lt);}
+  /* Los dos botones de export van juntos: sin este wrapper, el
+     justify-content:space-between de .table-head los manda a esquinas opuestas. */
+  .export-group{display:flex;gap:8px;flex-wrap:wrap;}
+  .export-btn-xls{border-color:var(--green,#16a34a);color:var(--green,#16a34a);}
+  .export-btn-xls:hover{background:#dcfce7;}
+  table.data{width:100%;border-collapse:collapse;font-size:12px;}
+  table.data th{text-align:left;padding:9px 8px;color:var(--text2);font-weight:600;border-bottom:2px solid var(--border);white-space:nowrap;position:sticky;top:0;background:var(--surface);}
+  table.data td{padding:8px;border-bottom:1px solid var(--surface2);color:var(--text1);vertical-align:top;}
+  table.data tr:hover td{background:#faf8fe;}
+  .badge{font-size:10px;padding:2px 9px;border-radius:6px;font-weight:700;white-space:nowrap;}
+  .b-activa{background:var(--green-bg);color:var(--green-text);}
+  .b-vencida{background:var(--red-bg);color:var(--red-text);}
+  .b-prog{background:var(--blue-bg);color:var(--blue-text);}
+  .b-sin{background:var(--surface2);color:var(--text2);}
+  .nombre-cell{max-width:280px;font-weight:600;}
+  .ciudad-cell{max-width:200px;color:var(--text2);font-size:11px;}
+  .id-cell{font-family:monospace;font-size:10.5px;color:var(--text3);}
+  /* Reversiones: lo reversado en rojo, el real pagado (la diferencia) resaltado. */
+  .rev-cell{color:var(--red-text);}
+  .rev-cell.cero{color:var(--text3);}
+  .neto-cell{font-weight:700;color:var(--green-text);}
+  th.col-rev,td.col-rev{background:#fdf6f6;}
+  th.col-neto,td.col-neto{background:#f4fbf6;}
+  tr.g-det td.col-rev{background:#fbf1f1;}
+  tr.g-det td.col-neto{background:#f0f8f2;}
+  .pager{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:14px;}
+  .pager button{font-size:12px;padding:6px 14px;border-radius:8px;border:1px solid var(--border);background:var(--surface);cursor:pointer;color:var(--text2);}
+  .pager button:disabled{opacity:.4;cursor:not-allowed;}
+  .pager span{font-size:12px;color:var(--text2);}
+  .no-data{text-align:center;color:var(--text3);padding:30px;font-size:13px;}
+  /* v3.3.140: desglose de servicios del piloto ganador */
+  td.srv-cell{padding:0 !important;background:#f6f2fd !important;}
+  .srv-loading{padding:14px 18px;font-size:12px;color:var(--text3);}
+  .srv-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 16px;
+            font-size:12px;color:var(--text2);border-bottom:1px solid var(--border);}
+  .srv-rango{color:var(--text3);font-size:11px;}
+  .srv-chip{font-size:10.5px;padding:2px 9px;border-radius:999px;background:#ede9fe;color:#5b21b6;font-weight:600;}
+  .srv-chip-warn{background:#fef3c7;color:#92400e;}
+  .srv-chip-ok{background:#dcfce7;color:#166534;}
+  .srv-wrap{max-height:340px;overflow:auto;}
+  table.srv-tbl{width:100%;font-size:11.5px;}
+  table.srv-tbl th{background:#f6f2fd;font-size:11px;}
+  table.srv-tbl td{padding:6px 8px;border-bottom:1px solid #efe9fb;}
+  .srv-mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10.5px;color:var(--text3);}
+  .srv-sub{font-size:10px;color:var(--text3);}
+  .b-neutral{background:#eef2f7;color:#475569;}
+  .b-danger{background:#fee2e2;color:#991b1b;}
+  .b-warn{background:#fef3c7;color:#92400e;}
+  .b-ok{background:#dcfce7;color:#166534;}
+
+  /* Novedades de pago (pilotos que no debieron ganar la campaña) */
+  .nv-btn{background:#b45309;}
+  .nv-btn:hover{background:#d97706;}
+  .nv-mini{font-size:10px;padding:1px 7px;border-radius:6px;border:1px solid #fcd34d;background:#fffbeb;color:#92400e;cursor:pointer;font-weight:700;margin-left:6px;}
+  .nv-mini:hover{background:#fef3c7;}
+  .nv-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px;}
+  .nv-grid{display:grid;grid-template-columns:1fr 2fr;gap:14px;margin-bottom:14px;}
+  .nv-aviso{font-size:12px;padding:10px 14px;border-radius:8px;background:var(--amber-bg);color:var(--amber-text);margin-bottom:12px;}
+  tr.nv-reemplazado td{color:var(--text3);text-decoration:line-through;}
+  tr.nv-reemplazado td.nv-keep{text-decoration:none;}
+  .nv-modal{display:none;position:fixed;inset:0;background:rgba(30,19,51,.45);z-index:90;align-items:flex-start;justify-content:center;overflow:auto;padding:30px 12px;}
+  .nv-modal.show{display:flex;}
+  .nv-box{background:var(--surface);border-radius:var(--radius);width:min(1320px,100%);padding:20px 22px;box-shadow:0 10px 40px rgba(30,19,51,.3);}
+  .nv-box h3{font-size:16px;color:var(--text1);margin-bottom:4px;}
+  .nv-tbl{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px;}
+  .nv-tbl th{text-align:left;font-size:10.5px;color:var(--text2);text-transform:uppercase;padding:6px 4px;border-bottom:2px solid var(--border);white-space:nowrap;}
+  .nv-tbl td{padding:4px;border-bottom:1px solid var(--surface2);vertical-align:top;}
+  .nv-tbl input,.nv-tbl textarea{width:100%;font-size:12px;padding:5px 6px;border:1px solid var(--border);border-radius:6px;font-family:inherit;}
+  .nv-tbl textarea{min-height:32px;resize:vertical;}
+  .nv-tbl tr.nv-err input,.nv-tbl tr.nv-err textarea{border-color:var(--red);}
+  .nv-rowmsg{font-size:10.5px;color:var(--red-text);}
+  .nv-rowinfo{font-size:10.5px;color:var(--amber-text);}
+  .nv-del{border:none;background:transparent;color:var(--text3);cursor:pointer;font-size:15px;}
+  .nv-del:hover{color:var(--red);}
+  .nv-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;}
+  .nv-paste{width:100%;min-height:90px;font-size:12px;font-family:ui-monospace,Menlo,monospace;padding:8px;border:1px solid var(--border);border-radius:8px;margin-top:8px;}
+  @media(max-width:1100px){.nv-grid{grid-template-columns:1fr;}}
+
+  /* OVERLAY */
+  .overlay{display:none;position:fixed;inset:0;background:rgba(240,236,248,.9);z-index:99;align-items:center;justify-content:center;flex-direction:column;gap:12px;}
+  .overlay.show{display:flex;}
+  .spinner{width:38px;height:38px;border:3px solid var(--border);border-top-color:var(--purple2);border-radius:50%;animation:spin .8s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .overlay p{font-size:14px;color:var(--text2);}
+
+  @media(max-width:1100px){.kpi-grid{grid-template-columns:repeat(3,1fr);}.grid-3{grid-template-columns:1fr;}}
+  @media(max-width:640px){.kpi-grid{grid-template-columns:1fr 1fr;}}
+</style>
+</head>
+<body>
+
+<div class="overlay" id="overlay">
+  <div class="spinner"></div>
+  <p id="overlay-msg">Cargando campañas desde ClickHouse…</p>
+</div>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="brand">
+    <div class="brand-logo">🎯</div>
+    <div>
+      <div class="brand-title">Picap · Campañas Activas</div>
+      <div class="brand-sub">Todas las campañas · Activas vs Vencidas · ClickHouse</div>
+    </div>
+  </div>
+  <div class="top-actions">
+    <a class="back-link" href="/">← Volver al portal</a>
+    <span class="pill pill-load" id="status-pill">● Conectando…</span>
+    <span id="ts"></span>
+    <button class="refresh-btn" onclick="cargar()">↻ Actualizar</button>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- TABS submódulos -->
+  <div class="tabs">
+    <button class="tab active" id="tab-campanas" onclick="setTab('campanas')">📋 Campañas</button>
+    <button class="tab" id="tab-ganadores" onclick="setTab('ganadores')">🏆 Pilotos Ganadores</button>
+  </div>
+
+  <!-- ════════ VISTA: CAMPAÑAS ════════ -->
+  <div id="view-campanas">
+
+  <!-- FILTROS -->
+  <div class="filters-bar">
+    <div class="fgroup">
+      <label>Estado</label>
+      <div class="seg" id="seg-estado">
+        <button data-v="todas" class="active" onclick="setEstado('todas',this)">Todas</button>
+        <button data-v="activa" onclick="setEstado('activa',this)">Activas</button>
+        <button data-v="vencida" onclick="setEstado('vencida',this)">Vencidas</button>
+      </div>
+    </div>
+    <div class="fgroup">
+      <label>Fecha de referencia</label>
+      <input type="date" class="filter-input" id="f-ref" onchange="aplicar()">
+    </div>
+    <div class="fgroup">
+      <label>País</label>
+      <select class="filter-select" id="f-pais" onchange="aplicar()"><option value="">Todos</option></select>
+    </div>
+    <div class="fgroup">
+      <label>Moneda</label>
+      <select class="filter-select" id="f-moneda" onchange="aplicar()"><option value="">Todas</option></select>
+    </div>
+    <div class="fgroup">
+      <label>Ciudad</label>
+      <select class="filter-select" id="f-ciudad" onchange="aplicar()"><option value="">Todas</option></select>
+    </div>
+    <div class="fgroup">
+      <label>Creada (rango)</label>
+      <div class="dates">
+        <input type="date" class="filter-input" id="f-cdesde" style="min-width:135px" onchange="aplicar()">
+        <span style="color:var(--text3)">→</span>
+        <input type="date" class="filter-input" id="f-chasta" style="min-width:135px" onchange="aplicar()">
+      </div>
+    </div>
+    <div class="fgroup">
+      <label>ID campaña</label>
+      <input type="text" class="filter-input" id="f-id" placeholder="ID…" oninput="aplicar()">
+    </div>
+    <div class="fgroup">
+      <label>Nombre campaña</label>
+      <input type="text" class="filter-input" id="f-nombre" placeholder="Buscar nombre…" oninput="aplicar()">
+    </div>
+    <div class="fgroup">
+      <label>País inferido</label>
+      <label class="chk" title="Las campañas viejas sin país en BD se infieren del nombre (marcadas con ≈). Desmárcalo para ver solo el país confirmado.">
+        <input type="checkbox" id="f-inferidos" checked onchange="aplicar()"> Incluir ≈ inferidos
+      </label>
+    </div>
+    <button class="clear-btn" onclick="limpiar()">✕ Limpiar</button>
+  </div>
+
+  <!-- KPIs -->
+  <div class="kpi-grid" id="kpi-grid"></div>
+
+  <!-- CHARTS -->
+  <div class="grid-3">
+    <div class="card">
+      <div class="card-title">Top 10 países</div>
+      <div class="card-hint">Nº de campañas · país confirmado o ≈ inferido del nombre</div>
+      <div class="chart-box"><canvas id="chart-pais"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Top 10 ciudades</div>
+      <div class="card-hint">Nº de campañas; "Nacional" = sin ciudad específica</div>
+      <div class="chart-box"><canvas id="chart-ciudad"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Top 10 campañas por valor</div>
+      <div class="card-hint">Valor del bono (cents_prize). Filtra por moneda para comparar igual.</div>
+      <div class="chart-box"><canvas id="chart-valor"></canvas></div>
+    </div>
+  </div>
+
+  <!-- TABLA -->
+  <div class="card">
+    <div class="table-head">
+      <div>
+        <div class="card-title">Campañas <span id="tbl-count" style="color:var(--text3);font-weight:500"></span></div>
+      </div>
+      <button class="export-btn" onclick="exportCsv()">⬇ Exportar CSV</button>
+    </div>
+    <div style="overflow-x:auto;max-height:620px;overflow-y:auto">
+      <table class="data" id="tbl">
+        <thead><tr>
+          <th>Estado</th><th>Nombre</th><th>País</th><th>Moneda</th>
+          <th>Valor (bono)</th><th>Ciudad(es)</th><th>Creada</th><th>Inicio</th><th>Fin</th><th>ID</th>
+        </tr></thead>
+        <tbody id="tbl-body"></tbody>
+      </table>
+    </div>
+    <div class="pager" id="pager"></div>
+  </div>
+
+  </div><!-- /view-campanas -->
+
+  <!-- ════════ VISTA: PILOTOS GANADORES ════════ -->
+  <div id="view-ganadores" style="display:none">
+
+    <div class="filters-bar">
+      <div class="fgroup">
+        <label>Rango consultado</label>
+        <div class="dates">
+          <input type="date" class="filter-input" id="g-desde" style="min-width:140px">
+          <span style="color:var(--text3)">→</span>
+          <input type="date" class="filter-input" id="g-hasta" style="min-width:140px">
+        </div>
+      </div>
+      <div class="fgroup">
+        <label>&nbsp;</label>
+        <button class="apply-btn" onclick="cargarGanadores()">🔎 Consultar</button>
+      </div>
+      <div class="fgroup">
+        <label>País</label>
+        <select class="filter-select" id="g-pais" onchange="renderGanadores()"><option value="">Todos</option></select>
+      </div>
+      <div class="fgroup">
+        <label>Moneda</label>
+        <select class="filter-select" id="g-moneda" onchange="renderGanadores()"><option value="">Todas</option></select>
+      </div>
+      <div class="fgroup">
+        <label>Campaña</label>
+        <input type="text" class="filter-input" id="g-nombre" placeholder="Buscar nombre / ID…" oninput="renderGanadores()">
+      </div>
+      <div class="fgroup">
+        <label>&nbsp;</label>
+        <button class="apply-btn nv-btn" onclick="nvAbrir()" title="Cargar la lista de pilotos a los que se les pagó una campaña que no debieron ganar">📝 Registrar novedades</button>
+      </div>
+    </div>
+
+    <!-- 7 KPIs (pagos / reversiones / real pagado): auto-fit para que no se
+         aplasten y bajen solos a la segunda fila en pantallas angostas. -->
+    <div class="kpi-grid" id="g-kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))"></div>
+
+    <!-- ════ NOVEDADES DE PAGO: pagado bien vs no debió pagarse ════ -->
+    <div class="card" style="margin-bottom:16px" id="nv-card">
+      <div class="table-head">
+        <div>
+          <div class="card-title">📉 Pagado bien vs no debió pagarse <span id="nv-count" style="color:var(--text3);font-weight:500"></span></div>
+        </div>
+        <div class="export-group">
+          <button class="export-btn" onclick="nvAbrir()">📝 Registrar novedades</button>
+          <button class="export-btn" onclick="nvExportInforme()" title="Excel con KPIs, hallazgos, tendencia, por campaña, por piloto y detalle de lo que no debió pagarse (con los filtros en pantalla)">📊 Informe gerencial</button>
+          <button class="export-btn" onclick="nvExportCsv()">⬇ Histórico CSV</button>
+        </div>
+      </div>
+      <div class="card-hint">Cruza la lista de novedades que carga Monitoreo (pilotos que no debieron ganar la campaña) contra los pagos del rango consultado, por <b>ID piloto + ID campaña</b>. Respeta los filtros de arriba (campaña, moneda, país). Mezclar monedas suma peras con manzanas: filtrá por moneda para comparar igual.</div>
+      <div id="nv-aviso"></div>
+      <div class="filters-bar" style="padding:10px 14px;margin-bottom:12px">
+        <div class="fgroup">
+          <label>Mes de revisión</label>
+          <select class="filter-select" id="nv-mes" onchange="nvCambiarMes()"><option value="">Todos</option></select>
+        </div>
+        <div class="card-hint" style="margin:0;max-width:640px">Elegir un mes consulta los pagos de ese mes completo y cruza sólo las novedades registradas para él. «Todos» cruza todo el histórico contra el rango que esté consultado.</div>
+      </div>
+      <div class="nv-kpis" id="nv-kpis"></div>
+      <div class="nv-grid">
+        <div class="card" style="padding:14px">
+          <div class="card-title">Del rango consultado</div>
+          <div class="card-hint">Valor real pagado repartido entre bien pagado y con novedad</div>
+          <div class="chart-box"><canvas id="nv-chart-dona"></canvas></div>
+        </div>
+        <div class="card" style="padding:14px">
+          <div class="card-title">Tendencia mensual <span id="nv-tend-mon" style="color:var(--text3);font-weight:500"></span></div>
+          <div class="card-hint">Por mes: total pagado en campañas (neto de reversiones) partido en bien pagado y lo que no debió pagarse según las novedades de ese mes de revisión. La línea es el % con novedad.</div>
+          <div class="chart-box"><canvas id="nv-chart-tend"></canvas></div>
+        </div>
+      </div>
+      <div class="card-title" style="margin:6px 0 4px">Histórico de novedades</div>
+      <div class="card-hint">Todo lo que se ha cargado; no se borra. Si el mismo piloto + campaña se registró dos veces en el mismo mes, la estadística toma el registro más reciente y el anterior aparece tachado como «reemplazado».</div>
+      <div style="overflow-x:auto;max-height:520px;overflow-y:auto">
+        <table class="data">
+          <thead><tr>
+            <th>Mes revisión</th><th>Piloto</th><th>ID Piloto</th><th>Campaña</th><th>ID Campaña</th>
+            <th>Valor pagado</th><th>Fecha pago</th><th>Observaciones</th><th>Cruce</th>
+            <th>Registró</th><th>Registrado</th>
+          </tr></thead>
+          <tbody id="nv-tbl-body"><tr><td colspan="11" class="no-data">Cargando novedades…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-title">Top 10 campañas por pilotos ganadores</div>
+      <div class="card-hint">Según el rango consultado y los filtros</div>
+      <div class="chart-box"><canvas id="g-chart"></canvas></div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <div class="table-head">
+        <div><div class="card-title">🏆 Top 10 pilotos ganadores <span id="p-count" style="color:var(--text3);font-weight:500"></span></div></div>
+        <div class="export-group">
+          <button class="export-btn" onclick="exportSubmodulo('csv')">⬇ Exportar CSV</button>
+          <button class="export-btn export-btn-xls" onclick="exportSubmodulo('xlsx')">⬇ Exportar Excel</button>
+        </div>
+      </div>
+      <div class="card-hint">Los 10 pilotos que más ganaron (por valor REAL pagado, ya descontadas las reversiones) según el rango consultado y el país/moneda filtrados.</div>
+      <div class="g-hint">👆 Haz clic en un piloto para desplegar las campañas que ganó (pagos, reversiones y valor real) y el <b>detalle de los servicios</b> con los que las ganó: <b>id del servicio</b>, pasajero, IMEI, si llegó al destino y si repitió pasajero en el mismo día.
+        <br>⬇ Los botones de arriba bajan <b>todo el submódulo</b> tal como se está viendo (KPIs, top 10, detalle de pilotos, campañas ganadas y los servicios de <b>todos</b> los pilotos ganadores): en Excel, una hoja por tarjeta; en CSV, una sección por tarjeta.</div>
+      <div style="overflow-x:auto">
+        <table class="data" id="p-tbl">
+          <thead><tr>
+            <th></th><th>#</th><th>Piloto</th><th>País</th><th># Campañas ganadas</th>
+            <th>Cant. pagos</th><th>Valor pagado</th>
+            <th class="col-rev">Cant. reversados</th><th class="col-rev">Valor reversado</th>
+            <th class="col-neto">Dif. cantidad</th><th class="col-neto">Dif. valor (real pagado)</th>
+            <th>ID Piloto</th>
+          </tr></thead>
+          <tbody id="p-tbl-body"><tr><td colspan="12" class="no-data">Selecciona un rango y pulsa «Consultar».</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <div class="table-head">
+        <div><div class="card-title">🧑‍✈️ Detalle de pilotos ganadores (todos) <span id="pd-count" style="color:var(--text3);font-weight:500"></span></div></div>
+        <div class="export-group">
+          <button class="export-btn" onclick="exportSubmodulo('csv')">⬇ Exportar CSV</button>
+          <button class="export-btn export-btn-xls" onclick="exportSubmodulo('xlsx')">⬇ Exportar Excel</button>
+        </div>
+      </div>
+      <div class="card-hint">Cada piloto aparece UNA sola vez (pilotos únicos). Ordenados por valor REAL pagado (ya descontadas las reversiones). Este número coincide con el KPI «Pilotos ganadores».</div>
+      <div class="g-hint">👆 Haz clic en un piloto para ver las campañas que ganó (el total suma todas sus campañas) y el <b>detalle de los servicios</b>: <b>id del servicio</b>, pasajero, IMEI, llegada al destino y pasajeros repetidos en el mismo día.
+        <br>⬇ Los botones de arriba bajan <b>todo el submódulo</b> tal como se está viendo (KPIs, top 10, detalle de pilotos, campañas ganadas y los servicios de <b>todos</b> los pilotos ganadores): en Excel, una hoja por tarjeta; en CSV, una sección por tarjeta. Si escribís algo en el buscador de acá abajo, <b>todo el archivo</b> sale filtrado por ese piloto: KPIs, top 10, campañas y servicios.</div>
+      <div class="fgroup" style="margin-bottom:10px">
+        <input type="text" class="filter-input" id="p-det-search" placeholder="Buscar piloto por nombre / ID…" oninput="renderPilotosDetalle()" style="min-width:280px">
+      </div>
+      <div style="overflow-x:auto;max-height:640px;overflow-y:auto">
+        <table class="data" id="pd-tbl">
+          <thead><tr>
+            <th></th><th>#</th><th>Piloto</th><th>País</th><th># Campañas ganadas</th>
+            <th>Cant. pagos</th><th>Valor pagado</th>
+            <th class="col-rev">Cant. reversados</th><th class="col-rev">Valor reversado</th>
+            <th class="col-neto">Dif. cantidad</th><th class="col-neto">Dif. valor (real pagado)</th>
+            <th>ID Piloto</th>
+          </tr></thead>
+          <tbody id="pd-tbl-body"><tr><td colspan="12" class="no-data">Selecciona un rango y pulsa «Consultar».</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="table-head">
+        <div><div class="card-title">Campañas ganadas <span id="g-count" style="color:var(--text3);font-weight:500"></span></div></div>
+        <button class="export-btn" onclick="exportGanadores()">⬇ Exportar CSV</button>
+      </div>
+      <div class="g-hint">👆 Haz clic en una campaña para desplegar los pilotos que la ganaron, con sus pagos, reversiones y valor real.</div>
+      <div style="overflow-x:auto;max-height:640px;overflow-y:auto">
+        <table class="data" id="g-tbl">
+          <thead><tr>
+            <th></th><th>Campaña</th><th>Moneda</th><th># Pilotos ganadores</th>
+            <th>Cant. pagos</th><th>Valor pagado</th>
+            <th class="col-rev">Cant. reversados</th><th class="col-rev">Valor reversado</th>
+            <th class="col-neto">Dif. cantidad</th><th class="col-neto">Dif. valor (real pagado)</th>
+            <th>ID</th>
+          </tr></thead>
+          <tbody id="g-tbl-body"><tr><td colspan="11" class="no-data">Selecciona un rango y pulsa «Consultar».</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- /view-ganadores -->
+
+</div>
+
+<!-- ════ MODAL: registrar novedades de pago ════ -->
+<div class="nv-modal" id="nv-modal" onclick="if(event.target===this) nvCerrar()">
+  <div class="nv-box">
+    <h3>📝 Registrar novedades de pago</h3>
+    <div class="card-hint">Pilotos a los que se les pagó una campaña que <b>no debieron ganar</b>. Al escribir el ID del piloto y el de la campaña se completan solos el nombre y el valor, si el pago está en el rango consultado. Lo guardado queda en el histórico y <b>no se puede borrar</b>: si algo quedó mal, se carga de nuevo y el registro nuevo reemplaza al anterior en la estadística.</div>
+    <div style="overflow-x:auto">
+      <table class="nv-tbl">
+        <thead><tr>
+          <th style="width:110px">Mes revisión</th><th style="width:190px">ID piloto</th><th>Nombre piloto</th>
+          <th style="width:190px">ID campaña</th><th>Nombre campaña</th><th style="width:110px">Valor pagado</th>
+          <th style="width:130px">Fecha del pago</th><th style="min-width:200px">Observaciones</th><th></th>
+        </tr></thead>
+        <tbody id="nv-rows"></tbody>
+      </table>
+    </div>
+    <div class="nv-foot">
+      <div class="export-group">
+        <button class="export-btn" onclick="nvAgregarFila()">＋ Agregar fila</button>
+        <button class="export-btn" onclick="nvTogglePegar()">📋 Pegar desde Excel</button>
+      </div>
+      <div class="export-group">
+        <span id="nv-msg" style="font-size:12px;color:var(--text2)"></span>
+        <button class="clear-btn" onclick="nvCerrar()">Cancelar</button>
+        <button class="apply-btn" onclick="nvGuardar()">💾 Guardar</button>
+      </div>
+    </div>
+    <div id="nv-paste-box" style="display:none">
+      <textarea class="nv-paste" id="nv-paste" placeholder="Copiá las filas del Excel con las columnas en este orden y pegalas acá:&#10;Mes revisión · ID piloto · Nombre piloto · ID campaña · Nombre campaña · Valor pagado · Fecha del pago · Observaciones"></textarea>
+      <button class="export-btn" style="margin-top:6px" onclick="nvPegar()">Agregar las filas pegadas</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── AUTH (igual que campaign_validator: token 'picap_token' → header X-Token) ──
+const API_BASE = '';
+const AUTH_TOKEN = () => localStorage.getItem('picap_token')
+                      || sessionStorage.getItem('picap_token')
+                      || localStorage.getItem('auth_token') || '';
+
+// ── PAÍS / MONEDA ──
+// 1) AUTORITATIVO: viene de la API (country_id→countries). 1:1 país↔moneda.
+// 2) INFERIDO (≈): si la API no trae país (campañas viejas sin country_id), se intenta
+//    deducir del NOMBRE de la campaña con señales de alta confianza (código de moneda
+//    COP/MXN/NIO/GTQ…, símbolo Q de quetzal, nombre de país, o token CO/MX/NI/GT con
+//    delimitadores). Si el nombre apunta a >1 país (ambiguo) → NO se infiere (Sin país).
+//    Validado: 2.873/4.413 inferidas, 0 ambiguas. Las inferidas se marcan con ≈ y se
+//    pueden excluir con el check "Incluir inferidos".
+const MON_PAIS = {Colombia:'COP',Mexico:'MXN',Nicaragua:'NIO',Guatemala:'GTQ',Honduras:'HNL',
+  'Rep. Dominicana':'DOP',Brasil:'BRL','Perú':'PEN','Costa Rica':'CRC',Paraguay:'PYG',
+  Argentina:'ARS',Uruguay:'UYU',Bolivia:'BOB',Chile:'CLP',Ecuador:'USD','El Salvador':'USD',
+  'Panamá':'USD',Venezuela:'USD'};
+const INF_CUR = {COP:'Colombia',MXN:'Mexico',NIO:'Nicaragua',GTQ:'Guatemala',HNL:'Honduras',
+  DOP:'Rep. Dominicana',BRL:'Brasil',PEN:'Perú',CRC:'Costa Rica',PYG:'Paraguay',
+  ARS:'Argentina',UYU:'Uruguay',BOB:'Bolivia',CLP:'Chile'};
+const INF_NAME = [['Colombia',/colombia/i],['Mexico',/m[eé]xico|cdmx/i],['Nicaragua',/nicaragua/i],
+  ['Guatemala',/guatemala/i],['Honduras',/honduras/i],['Rep. Dominicana',/dominicana/i],
+  ['Ecuador',/ecuador/i],['Brasil',/brasil|brazil/i],['Perú',/per[uú]\b/i],['Costa Rica',/costa rica/i],
+  ['El Salvador',/salvador/i],['Paraguay',/paraguay/i],['Argentina',/argentina/i],['Uruguay',/uruguay/i],
+  ['Bolivia',/bolivia/i],['Chile',/chile/i],['Panamá',/panam[aá]/i],['Venezuela',/venezuela/i]];
+const INF_TOK = {CO:'Colombia',MX:'Mexico',NI:'Nicaragua',NIC:'Nicaragua',MEX:'Mexico',COL:'Colombia',GT:'Guatemala'};
+function inferirPais(nombre){
+  const nm = String(nombre||''); const ps = new Set();
+  for(const code in INF_CUR) if(new RegExp('(?<![A-Za-z])'+code+'(?![A-Za-z])').test(nm)) ps.add(INF_CUR[code]);
+  if(/(?<![A-Za-z])Q\s?\d/.test(nm)) ps.add('Guatemala');
+  for(const [p,rx] of INF_NAME) if(rx.test(nm)) ps.add(p);
+  for(const tok in INF_TOK) if(new RegExp('(?<![A-Za-z])'+tok+'(?![A-Za-z])').test(nm)) ps.add(INF_TOK[tok]);
+  return ps.size===1 ? [...ps][0] : '';
+}
+let incluirInferidos = true;
+// Calcula _pais/_moneda/_inferido por fila (país API > inferido > Sin país)
+function preprocesarPais(){
+  ALL.forEach(r=>{
+    if(r.pais && String(r.pais).trim()){
+      r._pais = r.pais; r._moneda = r.moneda || MON_PAIS[r.pais] || ''; r._inferido = false;
+    } else {
+      const inf = inferirPais(r.nombre);
+      if(inf){ r._pais = inf; r._moneda = MON_PAIS[inf] || ''; r._inferido = true; }
+      else   { r._pais = '';  r._moneda = '';                 r._inferido = false; }
+    }
+  });
+}
+// Display respeta el toggle "Incluir inferidos"
+const usaInf     = r => r._inferido && incluirInferidos;
+const esAutoritat = r => r._pais && !r._inferido;
+const paisDisp   = r => (esAutoritat(r) || usaInf(r)) ? r._pais   : 'Sin país';
+const monedaDisp = r => (esAutoritat(r) || usaInf(r)) ? (r._moneda||'Sin moneda') : 'Sin moneda';
+
+// ── Consolidación de nombres de ciudad (acentos / mayúsculas / "D.C." / espacios) ──
+function normCityKey(s){
+  return String(s||'')
+    .normalize('NFD').replace(/[̀-ͯ]/g,'')   // quita acentos
+    .toLowerCase()
+    .replace(/\([^)]*\)/g,' ')                          // quita anotaciones "(no disponible)" etc.
+    .replace(/[.,]/g,' ')
+    .replace(/\b(d\s*c|dc)\b/g,' ')                     // quita "D.C." / "DC"
+    .replace(/\s+/g,' ').trim();
+}
+function splitCiudadesRaw(r){
+  const s = (r.ciudades || 'Nacional');
+  return s === 'Nacional' ? ['Nacional'] : s.split(', ').filter(Boolean);
+}
+let CITY_CANON = {};  // key normalizada → nombre display canónico (la grafía más frecuente)
+function construirCanonCiudades(){
+  const freq = {};    // key → { grafía: conteo }
+  ALL.forEach(r=>splitCiudadesRaw(r).forEach(c=>{
+    const k = normCityKey(c); if(!k) return;
+    (freq[k] = freq[k] || {})[c] = (freq[k][c]||0)+1;
+  }));
+  CITY_CANON = {};
+  Object.entries(freq).forEach(([k,sp])=>{ CITY_CANON[k] = Object.entries(sp).sort((a,b)=>b[1]-a[1])[0][0]; });
+  // Precalcular ciudades canónicas (sin duplicados) por fila
+  ALL.forEach(r=>{
+    const arr = [...new Set(splitCiudadesRaw(r).map(c=>CITY_CANON[normCityKey(c)]||c).filter(Boolean))];
+    r._ciudades = arr.length ? arr : ['Nacional'];
+    r._ciudadesStr = r._ciudades.join(', ');
+  });
+}
+
+// ── ESTADO GLOBAL ──
+let ALL = [];              // todas las filas crudas
+let estadoFiltro = 'todas';
+let page = 1;
+const PAGE_SIZE = 50;
+let chPais=null, chCiudad=null, chValor=null;
+let _filtradas = [];
+
+// ── UTILIDADES ──
+const today = () => new Date().toISOString().slice(0,10);
+const day   = s => (s ? String(s).replace('T',' ').slice(0,10) : '');
+const fmtNum = n => (n==null||isNaN(n)) ? '—' : Number(n).toLocaleString('es-CO');
+function clasificar(r, ref){
+  const fin = day(r.fin);
+  if(!fin) return 'Sin fecha';
+  const ini = day(r.ini);
+  if(fin < ref) return 'Vencida';
+  if(ini && ini > ref) return 'Programada';
+  return 'Activa';
+}
+
+// ── FILTROS ──
+function setEstado(v, btn){
+  estadoFiltro = v;
+  document.querySelectorAll('#seg-estado button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  aplicar();
+}
+function val(id){ return document.getElementById(id).value.trim(); }
+function limpiar(){
+  ['f-pais','f-moneda','f-ciudad','f-cdesde','f-chasta','f-id','f-nombre'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f-ref').value = today();
+  document.getElementById('f-inferidos').checked = true;
+  estadoFiltro='todas';
+  document.querySelectorAll('#seg-estado button').forEach(b=>b.classList.toggle('active', b.dataset.v==='todas'));
+  aplicar();
+}
+
+function aplicar(){
+  const chkInf = document.getElementById('f-inferidos');
+  incluirInferidos = chkInf ? chkInf.checked : true;
+  const ref    = val('f-ref') || today();
+  const pais   = val('f-pais');
+  const moneda = val('f-moneda');
+  const ciudad = val('f-ciudad');
+  const cdesde = val('f-cdesde');
+  const chasta = val('f-chasta');
+  const fid    = val('f-id').toLowerCase();
+  const fnom   = val('f-nombre').toLowerCase();
+
+  _filtradas = ALL.filter(r=>{
+    r._estado = clasificar(r, ref);
+    if(estadoFiltro==='activa'  && r._estado!=='Activa')  return false;
+    if(estadoFiltro==='vencida' && r._estado!=='Vencida') return false;
+    if(pais   && paisDisp(r)!==pais)     return false;
+    if(moneda && monedaDisp(r)!==moneda) return false;
+    if(ciudad && !r._ciudades.includes(ciudad)) return false;
+    const cre = day(r.creado);
+    if(cdesde && cre < cdesde) return false;
+    if(chasta && cre > chasta) return false;
+    if(fid  && !(r.id_camp||'').toLowerCase().includes(fid)) return false;
+    if(fnom && !(r.nombre||'').toLowerCase().includes(fnom)) return false;
+    return true;
+  });
+  page = 1;
+  renderKPIs(); renderCharts(); renderTable();
+}
+
+// ── KPIs ──
+function renderKPIs(){
+  const n = _filtradas.length;
+  let act=0, ven=0, prog=0, valor=0;
+  _filtradas.forEach(r=>{
+    if(r._estado==='Activa') act++;
+    else if(r._estado==='Vencida') ven++;
+    else if(r._estado==='Programada') prog++;
+    valor += Number(r.valor)||0;
+  });
+  const kpis = [
+    {label:'Campañas (filtro)', value:fmtNum(n),    sub:'Total en la vista', cls:'purple', color:'#7c3aed'},
+    {label:'Activas',           value:fmtNum(act),  sub:'Vigentes a la fecha ref.', cls:'activa', color:'#22c55e'},
+    {label:'Vencidas',          value:fmtNum(ven),  sub:'Fin < fecha referencia', cls:'vencida', color:'#ef4444'},
+    {label:'Programadas',       value:fmtNum(prog), sub:'Inician después de la ref.', cls:'prog', color:'#3b82f6'},
+    {label:'Valor total bonos', value:fmtNum(Math.round(valor)), sub:'Suma cents_prize (mixto moneda)', cls:'purple', color:'#a78bfa'},
+  ];
+  document.getElementById('kpi-grid').innerHTML = kpis.map(k=>`
+    <div class="kpi ${k.cls}">
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-value">${k.value}</div>
+      <div class="kpi-sub">${k.sub}</div>
+      <div class="kpi-accent" style="background:${k.color}"></div>
+    </div>`).join('');
+}
+
+// ── CHARTS ──
+function topCounts(keyFn, limit=10){
+  const m = new Map();
+  _filtradas.forEach(r=>{ keyFn(r).forEach(k=>m.set(k,(m.get(k)||0)+1)); });
+  return [...m.entries()].sort((a,b)=>b[1]-a[1]).slice(0,limit);
+}
+function barChart(ctx, prev, labels, data, color){
+  if(prev) prev.destroy();
+  return new Chart(ctx,{
+    type:'bar',
+    data:{labels,datasets:[{data,backgroundColor:color+'cc',borderColor:color,borderWidth:1,borderRadius:4}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+Number(c.raw).toLocaleString('es-CO')}}},
+      scales:{x:{ticks:{font:{size:10},color:'#a89fc0'},grid:{color:'#ede9f5'}},
+              y:{ticks:{font:{size:10},color:'#6b5f8a'},grid:{display:false}}}}
+  });
+}
+function renderCharts(){
+  // País (autoritativo desde la API)
+  const tp = topCounts(r=>[paisDisp(r)]);
+  chPais = barChart(document.getElementById('chart-pais'), chPais, tp.map(x=>x[0]), tp.map(x=>x[1]), '#7c3aed');
+  // Ciudad (canónica; multi-ciudad cuenta en cada una)
+  const tc = topCounts(r=>r._ciudades);
+  chCiudad = barChart(document.getElementById('chart-ciudad'), chCiudad, tc.map(x=>x[0]), tc.map(x=>x[1]), '#a78bfa');
+  // Valor (top 10 campañas)
+  const tv = [..._filtradas].filter(r=>Number(r.valor)>0)
+                .sort((a,b)=>(Number(b.valor)||0)-(Number(a.valor)||0)).slice(0,10);
+  const labels = tv.map(r=>{const nm=(r.nombre||'(sin nombre)').slice(0,28); return nm+' ['+monedaDisp(r)+']';});
+  if(chValor) chValor.destroy();
+  chValor = new Chart(document.getElementById('chart-valor'),{
+    type:'bar',
+    data:{labels,datasets:[{data:tv.map(r=>Number(r.valor)||0),backgroundColor:'#ef4444cc',borderColor:'#ef4444',borderWidth:1,borderRadius:4}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+Number(c.raw).toLocaleString('es-CO')+' '+monedaDisp(tv[c.dataIndex])}}},
+      scales:{x:{ticks:{font:{size:10},color:'#a89fc0'},grid:{color:'#ede9f5'}},
+              y:{ticks:{font:{size:9},color:'#6b5f8a'},grid:{display:false}}}}
+  });
+}
+
+// ── TABLA + PAGINACIÓN ──
+function badge(e){
+  const map={'Activa':'b-activa','Vencida':'b-vencida','Programada':'b-prog','Sin fecha':'b-sin'};
+  return `<span class="badge ${map[e]||'b-sin'}">${e}</span>`;
+}
+function renderTable(){
+  const total = _filtradas.length;
+  const pages = Math.max(1, Math.ceil(total/PAGE_SIZE));
+  if(page>pages) page=pages;
+  const slice = _filtradas.slice((page-1)*PAGE_SIZE, page*PAGE_SIZE);
+  document.getElementById('tbl-count').textContent = `· ${fmtNum(total)} resultados`;
+  const body = document.getElementById('tbl-body');
+  if(!slice.length){
+    body.innerHTML = `<tr><td colspan="10" class="no-data">Sin campañas que coincidan con los filtros.</td></tr>`;
+  } else {
+    body.innerHTML = slice.map(r=>`
+      <tr>
+        <td>${badge(r._estado)}</td>
+        <td class="nombre-cell">${esc(r.nombre)||'(sin nombre)'}</td>
+        <td>${esc(paisDisp(r))}${(r._inferido && incluirInferidos)?' <span class="inf" title="País inferido del nombre de la campaña (no estaba en la base)">≈</span>':''}</td>
+        <td>${esc(monedaDisp(r))}</td>
+        <td>${fmtNum(r.valor)}</td>
+        <td class="ciudad-cell">${esc(r._ciudadesStr)}</td>
+        <td>${day(r.creado)||'—'}</td>
+        <td>${day(r.ini)||'—'}</td>
+        <td>${day(r.fin)||'—'}</td>
+        <td class="id-cell">${esc(r.id_camp)}</td>
+      </tr>`).join('');
+  }
+  document.getElementById('pager').innerHTML = `
+    <button onclick="goPage(${page-1})" ${page<=1?'disabled':''}>← Anterior</button>
+    <span>Página ${page} de ${pages}</span>
+    <button onclick="goPage(${page+1})" ${page>=pages?'disabled':''}>Siguiente →</button>`;
+}
+function goPage(p){ page=p; renderTable(); window.scrollTo({top:document.querySelector('.table-head').offsetTop-20,behavior:'smooth'}); }
+function esc(s){ return (s==null?'':String(s)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+// ── POBLAR SELECTS DE FILTRO ──
+function poblarSelects(){
+  const paises=new Set(), monedas=new Set(), ciudades=new Set();
+  ALL.forEach(r=>{
+    monedas.add(monedaDisp(r));
+    paises.add(paisDisp(r));
+    r._ciudades.forEach(c=>ciudades.add(c));
+  });
+  fill('f-pais',   [...paises].sort((a,b)=>a==='Sin país'?1:b==='Sin país'?-1:a.localeCompare(b)));
+  fill('f-moneda', [...monedas].sort((a,b)=>a==='Sin moneda'?1:b==='Sin moneda'?-1:a.localeCompare(b)));
+  fill('f-ciudad', [...ciudades].sort((a,b)=>a==='Nacional'?-1:b==='Nacional'?1:a.localeCompare(b)));
+}
+function fill(id, arr){
+  const sel=document.getElementById(id);
+  const first=sel.querySelector('option');
+  sel.innerHTML=''; sel.appendChild(first);
+  arr.forEach(v=>{ const o=document.createElement('option'); o.value=v; o.textContent=v; sel.appendChild(o); });
+}
+
+// ── EXPORT CSV ──
+function exportCsv(){
+  const cols=['Estado','Nombre','Pais','Moneda','Valor','Ciudades','Creada','Inicio','Fin','ID'];
+  const escCsv=s=>{s=(s==null?'':String(s)); return /[";\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;};
+  const lines=[cols.join(';')];
+  _filtradas.forEach(r=>lines.push([r._estado,r.nombre,paisDisp(r),monedaDisp(r),r.valor,r._ciudadesStr,day(r.creado),day(r.ini),day(r.fin),r.id_camp].map(escCsv).join(';')));
+  const blob=new Blob(['﻿'+lines.join('\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=`campanas_${val('f-ref')||today()}.csv`;
+  a.click();
+}
+
+// ── FETCH ──
+async function cargar(){
+  showOverlay('Cargando campañas desde ClickHouse…');
+  setStatus('load','● Cargando…');
+  try{
+    const hdrs={'Accept':'application/json'};
+    const tok=AUTH_TOKEN(); if(tok) hdrs['X-Token']=tok;
+    const r=await fetch(`${API_BASE}/api/campanas_activas/cargar`,{headers:hdrs});
+    if(r.status===401||r.status===403){ setStatus('err','✕ Sin acceso'); document.getElementById('ts').textContent='Inicia sesión en el portal'; hideOverlay(); return; }
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const d=await r.json();
+    if(!d.ok) throw new Error(d.error||'Error desconocido');
+    ALL=d.data||[];
+    preprocesarPais();
+    construirCanonCiudades();
+    poblarSelects();
+    aplicar();
+    setStatus('ok','● En vivo · ClickHouse');
+    document.getElementById('ts').textContent=`${fmtNum(ALL.length)} campañas · ${new Date().toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'})}`;
+  }catch(e){
+    setStatus('err','✕ Sin conexión');
+    document.getElementById('ts').textContent=e.message;
+    document.getElementById('kpi-grid').innerHTML=`<div style="grid-column:1/-1;padding:28px;text-align:center;color:var(--text2)">No se pudieron cargar las campañas: ${esc(e.message)}</div>`;
+  }finally{ hideOverlay(); }
+}
+
+// ════════ SUBMÓDULO: PILOTOS GANADORES ════════
+let GAN = [];          // filas crudas (campaña × piloto) del rango consultado
+let ganLoaded = false;
+let chGan = null;
+let _ganAgg = [];      // agregado por campaña (para export)
+let _pilAgg = [];      // agregado por piloto (Top 10 ganadores + export)
+let _gKpis  = [];      // KPIs con su valor numérico (para el export)
+const ISO_PAIS = {CO:'Colombia',MX:'Mexico',NI:'Nicaragua',GT:'Guatemala',HN:'Honduras',
+  DO:'Rep. Dominicana',BR:'Brasil',PE:'Perú',CR:'Costa Rica',EC:'Ecuador',SV:'El Salvador',
+  PA:'Panamá',VE:'Venezuela',AR:'Argentina',UY:'Uruguay',BO:'Bolivia',CL:'Chile',PY:'Paraguay',US:'Estados Unidos'};
+const ganPais = r => ISO_PAIS[r.pais] || (r.pais ? r.pais : 'Sin país');
+
+function setTab(t){
+  const camp = t==='campanas';
+  document.getElementById('view-campanas').style.display  = camp ? '' : 'none';
+  document.getElementById('view-ganadores').style.display = camp ? 'none' : '';
+  document.getElementById('tab-campanas').classList.toggle('active', camp);
+  document.getElementById('tab-ganadores').classList.toggle('active', !camp);
+  if(!camp && !ganLoaded) cargarGanadores();
+  if(!camp && !nvLoaded) nvCargar();
+}
+
+async function cargarGanadores(){
+  const desde = val('g-desde'), hasta = val('g-hasta');
+  if(!desde || !hasta){ alert('Selecciona el rango de fechas a consultar.'); return; }
+  showOverlay('Consultando pilotos ganadores en ClickHouse…');
+  setStatus('load','● Cargando…');
+  try{
+    const hdrs={'Accept':'application/json'}; const tok=AUTH_TOKEN(); if(tok) hdrs['X-Token']=tok;
+    const r=await fetch(`${API_BASE}/api/campanas_activas/ganadores?desde=${desde}&hasta=${hasta}`,{headers:hdrs});
+    if(r.status===401||r.status===403){ setStatus('err','✕ Sin acceso'); document.getElementById('ts').textContent='Inicia sesión en el portal'; hideOverlay(); return; }
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const d=await r.json();
+    if(!d.ok) throw new Error(d.error||'Error desconocido');
+    GAN=d.data||[]; ganLoaded=true;
+    poblarSelectsGan();
+    renderGanadores();
+    setStatus('ok','● En vivo · ClickHouse');
+    document.getElementById('ts').textContent=`${fmtNum(GAN.length)} registros · ${desde} → ${hasta}`;
+  }catch(e){
+    setStatus('err','✕ Error');
+    document.getElementById('ts').textContent=e.message;
+    document.getElementById('g-tbl-body').innerHTML=`<tr><td colspan="11" class="no-data">No se pudo consultar: ${esc(e.message)}</td></tr>`;
+  }finally{ hideOverlay(); }
+}
+
+function poblarSelectsGan(){
+  const paises=new Set(), monedas=new Set();
+  GAN.forEach(r=>{ paises.add(ganPais(r)); monedas.add(r.moneda||'—'); });
+  fill('g-pais',   [...paises].sort());
+  fill('g-moneda', [...monedas].sort());
+}
+
+function ganFiltradas(){
+  const pais=val('g-pais'), moneda=val('g-moneda'), nom=val('g-nombre').toLowerCase();
+  return GAN.filter(r=>{
+    if(pais   && ganPais(r)!==pais) return false;
+    if(moneda && (r.moneda||'—')!==moneda) return false;
+    if(nom && !((r.nombre_camp||'').toLowerCase().includes(nom) || (r.id_camp||'').toLowerCase().includes(nom))) return false;
+    return true;
+  });
+}
+
+// Suma en `dst` los acumuladores de pagos/reversiones de la fila `r`.
+// El backend ya entrega, por (campaña × piloto): pagos, valor_pagado,
+// pagos_reversados, valor_reversado. Las diferencias se derivan al renderizar
+// para que siempre cuadren con lo que se suma acá.
+function acumGan(dst, r){
+  dst.pagos    += Number(r.pagos)||0;
+  dst.valor    += Number(r.valor_pagado)||0;
+  dst.rev      += Number(r.pagos_reversados)||0;
+  dst.valorRev += Number(r.valor_reversado)||0;
+}
+const nuevoAcum = extra => Object.assign({pagos:0, valor:0, rev:0, valorRev:0}, extra);
+// Diferencias = lo que REALMENTE quedó pagado al piloto.
+const difCant  = a => a.pagos - a.rev;
+const difValor = a => a.valor - a.valorRev;
+
+// Agregación pura (sin tocar el DOM) de las filas crudas (campaña × piloto).
+// v3.3.141: estaba adentro de renderGanadores; se sacó porque el export la
+// necesita para reagregar cuando el buscador de piloto está activo. Recortar
+// las tablas ya armadas no alcanzaba: los KPIs y los totales por campaña
+// habrían seguido contando pilotos que el archivo ya no muestra.
+function agregarGanadores(rows){
+  // Agregar por campaña
+  const m=new Map();
+  rows.forEach(r=>{
+    let a=m.get(r.id_camp);
+    if(!a){ a=nuevoAcum({id:r.id_camp, nombre:r.nombre_camp||'(sin nombre)', moneda:r.moneda||'—', pilotos:new Set(), det:[]}); m.set(r.id_camp,a); }
+    a.pilotos.add(r.driver_id);
+    acumGan(a, r);
+    const d=nuevoAcum({nombre:r.nombre||'(sin nombre)', id:r.driver_id});
+    acumGan(d, r);
+    a.det.push(d);
+  });
+  const ganAgg=[...m.values()].map(a=>({...a, nPilotos:a.pilotos.size})).sort((x,y)=>y.nPilotos-x.nPilotos || difValor(y)-difValor(x));
+
+  // ── Agregado por PILOTO (identidad = driver_id) ──
+  // Verificado en vivo: pilotos únicos por cuenta == por documento == por nombre
+  // (no hay multi-cuenta), así que driver_id es identidad suficiente. Un piloto
+  // que ganó varias campañas se agrupa aquí UNA sola vez: se suman sus pagos,
+  // sus reversiones y sus valores, y se guarda el detalle por campaña.
+  const pm=new Map();
+  rows.forEach(r=>{
+    const id=r.driver_id; if(!id) return;
+    let p=pm.get(id);
+    if(!p){ p=nuevoAcum({id, nombre:r.nombre||'(sin nombre)', pais:ganPais(r), moneda:r.moneda||'—', camps:new Map()}); pm.set(id,p); }
+    acumGan(p, r);
+    let c=p.camps.get(r.id_camp);
+    if(!c){ c=nuevoAcum({id:r.id_camp, nombre:r.nombre_camp||'(sin nombre)'}); p.camps.set(r.id_camp,c); }
+    acumGan(c, r);
+  });
+  // El ranking es por valor REAL pagado: un piloto al que le reversaron todo no
+  // debe encabezar el Top 10.
+  const pilAgg=[...pm.values()]
+    .map(p=>({...p, nCamps:p.camps.size, det:[...p.camps.values()].sort((x,y)=>difValor(y)-difValor(x))}))
+    .sort((x,y)=>difValor(y)-difValor(x) || y.nCamps-x.nCamps);
+  pilAgg.forEach((p,i)=>{ p.rank=i+1; });  // ranking estable por valor real
+
+  // KPIs — "Pilotos ganadores" = nº de pilotos ÚNICOS (= filas de la tabla de
+  // detalle de pilotos), de modo que el KPI y el detalle SIEMPRE coinciden.
+  const tot=ganAgg.reduce((s,a)=>{ acumGan(s,{pagos:a.pagos, valor_pagado:a.valor, pagos_reversados:a.rev, valor_reversado:a.valorRev}); return s; }, nuevoAcum());
+  const kpis=[
+    {l:'Campañas ganadas',    n:ganAgg.length,                c:'purple', col:'#7c3aed'},
+    {l:'Pilotos ganadores',   n:pilAgg.length,                c:'activa', col:'#22c55e'},
+    {l:'Pagos realizados',    n:tot.pagos,                    c:'prog',   col:'#3b82f6'},
+    {l:'Valor pagado',        n:Math.round(tot.valor),        c:'purple', col:'#a78bfa'},
+    {l:'Pagos reversados',    n:tot.rev,                      c:'vencida',col:'#ef4444'},
+    {l:'Valor reversado',     n:Math.round(tot.valorRev),     c:'vencida',col:'#f87171'},
+    {l:'Valor real pagado',   n:Math.round(difValor(tot)),    c:'activa', col:'#22c55e'},
+  ].map(k=>({...k, v:fmtNum(k.n)}));
+  return {ganAgg, pilAgg, kpis};
+}
+
+function renderGanadores(){
+  const {ganAgg, pilAgg, kpis} = agregarGanadores(ganFiltradas());
+  _ganAgg = ganAgg;
+  _pilAgg = pilAgg;
+  // El export necesita el valor numérico, no el string ya formateado con
+  // separadores de miles: en Excel '500.000' entra como texto y no suma.
+  _gKpis=kpis.map(k=>({label:k.l, valor:k.n}));
+  nvRender();            // cruce con las novedades (depende de los mismos filtros)
+  nvRenderTendencia();   // la moneda del filtro elige la serie de la tendencia
+  document.getElementById('g-kpi-grid').innerHTML=kpis.map(k=>`
+    <div class="kpi ${k.c}"><div class="kpi-label">${k.l}</div><div class="kpi-value">${k.v}</div>
+      <div class="kpi-accent" style="background:${k.col}"></div></div>`).join('');
+
+  // Chart top 10 por # pilotos
+  const top=_ganAgg.slice(0,10);
+  if(chGan) chGan.destroy();
+  chGan=new Chart(document.getElementById('g-chart'),{type:'bar',
+    data:{labels:top.map(a=>a.nombre.slice(0,32)),datasets:[{data:top.map(a=>a.nPilotos),backgroundColor:'#7c3aedcc',borderColor:'#7c3aed',borderWidth:1,borderRadius:4}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+Number(c.raw).toLocaleString('es-CO')+' pilotos'}}},
+      scales:{x:{ticks:{font:{size:10},color:'#a89fc0'},grid:{color:'#ede9f5'}},y:{ticks:{font:{size:9},color:'#6b5f8a'},grid:{display:false}}}}});
+
+  // ── Render Top 10 pilotos (usa _pilAgg ya calculado arriba) ──
+  const topPil=_pilAgg.slice(0,10);
+  document.getElementById('p-count').textContent=`· ${fmtNum(_pilAgg.length)} pilotos únicos`;
+  const pbody=document.getElementById('p-tbl-body');
+  if(!topPil.length){ pbody.innerHTML=`<tr><td colspan="12" class="no-data">Sin pilotos ganadores para el rango/filtros.</td></tr>`; }
+  else{
+    pbody.innerHTML=topPil.map((p,i)=>{
+      const det=p.det.map(c=>`
+        <tr class="g-det pd-${i}" style="display:none">
+          <td></td>
+          <td></td>
+          <td style="padding-left:24px">🎯 ${esc(c.nombre)}${nvMarca(p.id, c)}</td>
+          <td></td>
+          <td></td>
+          ${celdasGan(c, p.moneda, false)}
+          <td class="id-cell">${esc(c.id)}</td>
+        </tr>`).join('')
+        // v3.3.140: fila con el desglose de servicios del piloto (se llena al abrir)
+        + `<tr class="g-det pd-${i}" style="display:none">
+             <td></td><td colspan="11" id="srv-top-${i}" class="srv-cell"></td>
+           </tr>`;
+      return `<tr class="g-master" onclick="togglePil(${i}, '${esc(p.id)}')">
+          <td><span class="g-caret" id="pc-${i}">▶</span></td>
+          <td><b>${p.rank}</b></td>
+          <td class="nombre-cell">👤 ${esc(p.nombre)}</td>
+          <td>${esc(p.pais)}</td>
+          <td><b>${fmtNum(p.nCamps)}</b></td>
+          ${celdasGan(p, p.moneda, true)}
+          <td class="id-cell">${esc(p.id)}</td>
+        </tr>${det}`;
+    }).join('');
+  }
+
+  // Tabla completa de pilotos (todos los ganadores, con búsqueda)
+  renderPilotosDetalle();
+
+  // Tabla maestro-detalle
+  document.getElementById('g-count').textContent=`· ${fmtNum(_ganAgg.length)} campañas`;
+  const body=document.getElementById('g-tbl-body');
+  if(!_ganAgg.length){ body.innerHTML=`<tr><td colspan="11" class="no-data">Sin pilotos ganadores para el rango/filtros.</td></tr>`; return; }
+  body.innerHTML=_ganAgg.map((a,i)=>{
+    const det=[...a.det].sort((x,y)=>difValor(y)-difValor(x)).map(p=>`
+      <tr class="g-det gd-${i}" style="display:none">
+        <td></td>
+        <td style="padding-left:24px">👤 ${esc(p.nombre)}${nvMarca(p.id, a)}</td>
+        <td></td>
+        <td></td>
+        ${celdasGan(p, a.moneda, false)}
+        <td class="id-cell">${esc(p.id)}</td>
+      </tr>`).join('');
+    return `<tr class="g-master" onclick="toggleGan(${i})">
+        <td><span class="g-caret" id="gc-${i}">▶</span></td>
+        <td class="nombre-cell">${esc(a.nombre)}</td>
+        <td>${esc(a.moneda)}</td>
+        <td><b>${fmtNum(a.nPilotos)}</b></td>
+        ${celdasGan(a, a.moneda, true)}
+        <td class="id-cell">${esc(a.id)}</td>
+      </tr>${det}`;
+  }).join('');
+}
+
+// Las 6 columnas nuevas, idénticas en las 3 tablas y en sus filas de detalle:
+// pagos / valor pagado / reversados / valor reversado / diferencia de cantidad /
+// diferencia de valor (el REAL pagado al piloto). `fuerte` engrosa la fila
+// maestra. El valor reversado se muestra con signo menos cuando hay algo que
+// restar, para que se lea de una que es un descuento.
+function celdasGan(a, moneda, fuerte){
+  const b   = s => fuerte ? `<b>${s}</b>` : s;
+  const nul = a.rev ? '' : ' cero';
+  return `
+      <td>${fmtNum(a.pagos)}</td>
+      <td>${b(fmtNum(Math.round(a.valor))+' '+esc(moneda))}</td>
+      <td class="col-rev rev-cell${nul}">${fmtNum(a.rev)}</td>
+      <td class="col-rev rev-cell${nul}">${a.valorRev?'−':''}${fmtNum(Math.round(a.valorRev))} ${esc(moneda)}</td>
+      <td class="col-neto">${b(fmtNum(difCant(a)))}</td>
+      <td class="col-neto neto-cell">${fmtNum(Math.round(difValor(a)))} ${esc(moneda)}</td>`;
+}
+
+function toggleGan(i){
+  const rows=document.querySelectorAll('.gd-'+i);
+  const c=document.getElementById('gc-'+i);
+  const show=rows.length && rows[0].style.display==='none';
+  rows.forEach(r=>r.style.display=show?'':'none');
+  if(c) c.textContent=show?'▼':'▶';
+}
+
+function togglePil(i, driverId){
+  const rows=document.querySelectorAll('.pd-'+i);
+  const c=document.getElementById('pc-'+i);
+  const show=rows.length && rows[0].style.display==='none';
+  rows.forEach(r=>r.style.display=show?'':'none');
+  if(c) c.textContent=show?'▼':'▶';
+  if(show) cargarServiciosPiloto(driverId, 'srv-top-'+i);
+}
+
+/* ─────── SERVICIOS DEL PILOTO ───────
+   v3.3.140: al desplegar un piloto ganador no alcanzaba con ver cuánto cobró:
+   Monitoreo necesita revisar CON QUÉ servicios lo ganó. Se cargan bajo demanda
+   (una sola vez por piloto y rango) porque son ~50 filas por piloto y la tabla
+   puede tener cientos.
+   El repetido de pasajero lo marca el backend con las dos señales (id del
+   pasajero e IMEI del dispositivo), no el front: así el criterio es uno solo. */
+const SRV_CACHE = {};   // driver_id|desde|hasta → {data, repetidos} | 'error'
+
+async function cargarServiciosPiloto(driverId, boxId){
+  const box = document.getElementById(boxId);
+  if(!box || !driverId) return;
+  const desde = val('g-desde'), hasta = val('g-hasta');
+  const key = `${driverId}|${desde}|${hasta}`;
+  if(SRV_CACHE[key]){ pintarServicios(box, SRV_CACHE[key], desde, hasta); return; }
+  if(box.dataset.cargando === '1') return;
+
+  box.dataset.cargando = '1';
+  box.innerHTML = `<div class="srv-loading">⏳ Consultando los servicios del piloto…</div>`;
+  try{
+    const hdrs={'Accept':'application/json'}; const tok=AUTH_TOKEN(); if(tok) hdrs['X-Token']=tok;
+    const r = await fetch(`${API_BASE}/api/campanas_activas/servicios_piloto?driver_id=${encodeURIComponent(driverId)}&desde=${desde}&hasta=${hasta}`,{headers:hdrs});
+    const d = await r.json();
+    if(!r.ok || !d.ok) throw new Error(d.error || ('HTTP '+r.status));
+    SRV_CACHE[key] = d;
+    pintarServicios(box, d, desde, hasta);
+  }catch(e){
+    box.innerHTML = `<div class="srv-loading" style="color:var(--red,#b91c1c)">No se pudieron cargar los servicios: ${esc(e.message)}</div>`;
+  }finally{
+    box.dataset.cargando = '0';
+  }
+}
+
+function pintarServicios(box, d, desde, hasta){
+  const filas = d.data || [];
+  if(!filas.length){
+    box.innerHTML = `<div class="srv-loading">Este piloto no tiene servicios finalizados entre ${esc(desde)} y ${esc(hasta)}.
+      <br><span style="font-size:10.5px">Ojo: el bono pudo pagarse en el rango por servicios ANTERIORES; ampliá el rango de la consulta para verlos.</span></div>`;
+    return;
+  }
+  const noLlego  = filas.filter(f=>f.regla_monitoreo==='NO_LLEGO_AL_DESTINO').length;
+  const sinCoord = filas.filter(f=>f.regla_monitoreo==='SIN_COORDENADAS').length;
+  const rep      = d.repetidos || 0;
+  const repSinImei = d.repetidos_sin_imei || 0;
+
+  const chip = (txt, cls) => `<span class="srv-chip ${cls||''}">${txt}</span>`;
+  const cabecera = `
+    <div class="srv-head">
+      <b>${fmtNum(filas.length)} servicio${filas.length!==1?'s':''} finalizado${filas.length!==1?'s':''}</b>
+      <span class="srv-rango">${esc(desde)} → ${esc(hasta)}</span>
+      ${rep      ? chip(`⚠ ${fmtNum(rep)} con pasajero repetido en el mismo día`,'srv-chip-warn') : chip('✓ sin pasajeros repetidos en el mismo día','srv-chip-ok')}
+      ${repSinImei ? chip(`${fmtNum(repSinImei)} de ellos sin IMEI registrado`,'srv-chip-warn') : ''}
+      ${noLlego  ? chip(`⚠ ${fmtNum(noLlego)} sin llegar al destino`,'srv-chip-warn') : ''}
+      ${sinCoord ? chip(`${fmtNum(sinCoord)} sin coordenadas`,'') : ''}
+    </div>`;
+
+  const cuerpo = filas.map(f=>{
+    const llego = f.regla_monitoreo==='LLEGO_AL_DESTINO'    ? `<span class="badge b-ok">✅ Llegó</span>`
+                : f.regla_monitoreo==='NO_LLEGO_AL_DESTINO' ? `<span class="badge b-danger">❌ No llegó</span>`
+                :                                             `<span class="badge b-neutral">— sin coords</span>`;
+    // El IMEI del pasajero falta en la mayoría de los repetidos (medido: 580 de
+    // 597 en un día). Se dice "sin IMEI" en vez de dar a entender que el
+    // dispositivo no coincide: no hay dato que comparar, y ese caso es el que
+    // Monitoreo mira primero.
+    const obs = f.repite_pasajero_dia
+      ? `<span class="badge b-warn" title="Mismo ${esc(f.repite_por||'pasajero')} ese día">⚠ repite ${esc(f.repite_por||'pasajero')}</span>`
+        + (f.imei_ausente ? ` <span class="badge b-neutral" title="El pasajero no tiene dispositivo registrado, así que la repetición no se puede confirmar por IMEI">sin IMEI</span>` : '')
+      : '';
+    const trump = (f.regla_trump && f.regla_trump!=='Sin Novedad')
+      ? `<span class="badge b-warn">${esc(f.regla_trump)}</span>` : '';
+    return `<tr>
+      <td class="srv-mono">${esc(f.id_booking)||'—'}</td>
+      <td>${esc(f.fecha)}</td>
+      <td>${esc(f.tipo_servicio)||'—'}</td>
+      <td>${esc(f.nombre_contraparte)||'—'}<div class="srv-sub">${esc(f.tipo_contraparte)}</div></td>
+      <td class="srv-mono">${esc(f.id_pasajero)||'—'}</td>
+      <td class="srv-mono">${esc(f.imei)||'—'}</td>
+      <td>${llego}</td>
+      <td>${obs} ${trump}</td>
+    </tr>`;
+  }).join('');
+
+  box.innerHTML = `${cabecera}
+    <div class="srv-wrap">
+      <table class="data srv-tbl">
+        <thead><tr>
+          <th>ID Servicio</th><th>Fecha</th><th>Servicio</th><th>Pasajero / Cliente</th><th>ID Pasajero</th>
+          <th>IMEI del pasajero</th><th>¿Llegó al destino?</th><th>Observaciones</th>
+        </tr></thead>
+        <tbody>${cuerpo}</tbody>
+      </table>
+    </div>`;
+}
+
+// Tabla COMPLETA de pilotos ganadores (todos), con búsqueda por nombre/ID.
+// Cada piloto aparece UNA sola vez (identidad = driver_id) y se despliega para
+// ver las campañas que ganó, sus servicios/bonos y el valor por campaña.
+function renderPilotosDetalle(){
+  const q=(val('p-det-search')||'').toLowerCase().trim();
+  const list = q ? _pilAgg.filter(p=>(p.nombre||'').toLowerCase().includes(q) || (p.id||'').toLowerCase().includes(q)) : _pilAgg;
+  const cnt=document.getElementById('pd-count');
+  if(cnt) cnt.textContent = q ? `· ${fmtNum(list.length)} de ${fmtNum(_pilAgg.length)} pilotos` : `· ${fmtNum(_pilAgg.length)} pilotos únicos`;
+  const body=document.getElementById('pd-tbl-body');
+  if(!body) return;
+  if(!list.length){ body.innerHTML=`<tr><td colspan="12" class="no-data">${_pilAgg.length?'Ningún piloto coincide con la búsqueda.':'Sin pilotos ganadores para el rango/filtros.'}</td></tr>`; return; }
+  body.innerHTML=list.map((p,i)=>{
+    const det=p.det.map(c=>`
+      <tr class="g-det pf-${i}" style="display:none">
+        <td></td>
+        <td></td>
+        <td style="padding-left:24px">🎯 ${esc(c.nombre)}${nvMarca(p.id, c)}</td>
+        <td></td>
+        <td></td>
+        ${celdasGan(c, p.moneda, false)}
+        <td class="id-cell">${esc(c.id)}</td>
+      </tr>`).join('')
+      // v3.3.140: mismo desglose de servicios que en el Top 10
+      + `<tr class="g-det pf-${i}" style="display:none">
+           <td></td><td colspan="11" id="srv-det-${i}" class="srv-cell"></td>
+         </tr>`;
+    return `<tr class="g-master" onclick="togglePF(${i}, '${esc(p.id)}')">
+        <td><span class="g-caret" id="pfc-${i}">▶</span></td>
+        <td><b>${p.rank}</b></td>
+        <td class="nombre-cell">👤 ${esc(p.nombre)}</td>
+        <td>${esc(p.pais)}</td>
+        <td><b>${fmtNum(p.nCamps)}</b></td>
+        ${celdasGan(p, p.moneda, true)}
+        <td class="id-cell">${esc(p.id)}</td>
+      </tr>${det}`;
+  }).join('');
+}
+
+function togglePF(i, driverId){
+  const rows=document.querySelectorAll('.pf-'+i);
+  const c=document.getElementById('pfc-'+i);
+  const show=rows.length && rows[0].style.display==='none';
+  rows.forEach(r=>r.style.display=show?'':'none');
+  if(c) c.textContent=show?'▼':'▶';
+  if(show) cargarServiciosPiloto(driverId, 'srv-det-'+i);
+}
+
+/* ─────── EXPORT COMPLETO DEL SUBMÓDULO ───────
+   v3.3.141: los dos botones bajan LO MISMO — todo lo que hay en pantalla para
+   el rango y los filtros consultados — y cambian solo el envase: el Excel trae
+   una HOJA por tarjeta y el CSV esas mismas tarjetas como secciones del archivo.
+   (Antes el botón bajaba sólo la tabla de pilotos.)
+
+   El archivo lo arma el backend, no el navegador, por una pieza que la pantalla
+   carga de a un piloto por vez: el detalle de SERVICIOS con el id del booking.
+   Para los ~4.000 pilotos que puede tener un rango de 30 días eso serían ~4.000
+   requests desde acá; el servidor los trae en una sola consulta a ClickHouse. */
+function payloadExportGanadores(){
+  const pil = p => ({
+    rank:p.rank, id:p.id, nombre:p.nombre, pais:p.pais, moneda:p.moneda, n_camps:p.nCamps,
+    pagos:p.pagos, valor:p.valor, rev:p.rev, valor_rev:p.valorRev,
+    det:(p.det||[]).map(c=>({id:c.id, nombre:c.nombre, pagos:c.pagos, valor:c.valor, rev:c.rev, valor_rev:c.valorRev})),
+  });
+  const cam = a => ({
+    id:a.id, nombre:a.nombre, moneda:a.moneda, n_pilotos:a.nPilotos,
+    pagos:a.pagos, valor:a.valor, rev:a.rev, valor_rev:a.valorRev,
+    det:[...a.det].sort((x,y)=>difValor(y)-difValor(x))
+        .map(p=>({id:p.id, nombre:p.nombre, pagos:p.pagos, valor:p.valor, rev:p.rev, valor_rev:p.valorRev})),
+  });
+  // El buscador de piloto filtra el archivo ENTERO, no sólo su tarjeta. Por eso
+  // se reagrega desde las filas crudas en vez de recortar las tablas ya armadas:
+  // así los KPIs, el Top 10 y los totales por campaña cuentan sólo los pilotos
+  // que quedaron, y el archivo no se contradice consigo mismo.
+  const q=(val('p-det-search')||'').toLowerCase().trim();
+  let ganAgg=_ganAgg, pilAgg=_pilAgg, kpis=_gKpis;
+  if(q){
+    const filas = ganFiltradas().filter(r =>
+      (r.nombre||'(sin nombre)').toLowerCase().includes(q) || (r.driver_id||'').toLowerCase().includes(q));
+    const agg = agregarGanadores(filas);
+    // El puesto que se conserva es el GLOBAL: si al buscar "Fredy" sale el
+    // piloto #37, tiene que decir 37 y no 1 — es el número que muestra la
+    // pantalla y el que se usa para hablar del piloto.
+    const puesto = new Map(_pilAgg.map(p=>[p.id, p.rank]));
+    agg.pilAgg.forEach(p=>{ p.rank = puesto.get(p.id) || p.rank; });
+    ganAgg = agg.ganAgg; pilAgg = agg.pilAgg;
+    kpis   = agg.kpis.map(k=>({label:k.l, valor:k.n}));
+  }
+  return {
+    desde: val('g-desde'), hasta: val('g-hasta'),
+    filtros: {pais:val('g-pais'), moneda:val('g-moneda'), campana:val('g-nombre'), piloto:q},
+    kpis: kpis,
+    top_campanas: ganAgg.slice(0,10).map(a=>({nombre:a.nombre, n_pilotos:a.nPilotos})),
+    top_pilotos:  pilAgg.slice(0,10).map(pil),
+    pilotos:      pilAgg.map(pil),
+    campanas:     ganAgg.map(cam),
+  };
+}
+
+async function exportSubmodulo(formato){
+  if(!_pilAgg.length){ alert('No hay pilotos ganadores para exportar: consultá un rango primero.'); return; }
+  showOverlay(`Armando el ${formato==='csv'?'CSV':'Excel'} con todo el submódulo — incluye el detalle de `
+            + `servicios de ${fmtNum(_pilAgg.length)} pilotos, así que puede demorar un momento…`);
+  let url=null;
+  try{
+    const hdrs={'Content-Type':'application/json'}; const tok=AUTH_TOKEN(); if(tok) hdrs['X-Token']=tok;
+    const r = await fetch(`${API_BASE}/api/campanas_activas/exportar_ganadores?formato=${formato}`,
+                          {method:'POST', headers:hdrs, body:JSON.stringify(payloadExportGanadores())});
+    if(!r.ok){
+      // El error del backend viaja como JSON aunque la respuesta esperada sea
+      // un archivo; sin esto el usuario ve un "HTTP 500" pelado.
+      let msg='HTTP '+r.status;
+      try{ const j=await r.json(); if(j && j.error) msg=j.error; }catch(_){}
+      throw new Error(msg);
+    }
+    const blob = await r.blob();
+    const cd = (r.headers.get('Content-Disposition')||'').match(/filename="?([^";]+)"?/);
+    url = URL.createObjectURL(blob);
+    const el=document.createElement('a');
+    el.href=url;
+    el.download = cd ? cd[1] : `pilotos_ganadores_${val('g-desde')}_${val('g-hasta')}.${formato}`;
+    el.click();
+  }catch(e){
+    alert('No se pudo generar el archivo: '+e.message);
+  }finally{
+    // El objectURL se libera después de que el navegador arrancó la descarga:
+    // revocarlo de inmediato la cancela en Safari.
+    if(url) setTimeout(()=>URL.revokeObjectURL(url), 30000);
+    hideOverlay();
+  }
+}
+
+function exportGanadores(){
+  const cols=['Campaña','ID Campaña','Moneda','Piloto','ID Piloto',
+              'Cant. pagos','Valor pagado','Cant. reversados','Valor reversado','Dif. cantidad','Dif. valor / real pagado'];
+  const escCsv=s=>{s=(s==null?'':String(s)); return /[";\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;};
+  const lines=[cols.join(';')];
+  _ganAgg.forEach(a=>[...a.det].sort((x,y)=>difValor(y)-difValor(x)).forEach(p=>
+    lines.push([a.nombre,a.id,a.moneda,p.nombre,p.id,
+                p.pagos,Math.round(p.valor),p.rev,Math.round(p.valorRev),difCant(p),Math.round(difValor(p))].map(escCsv).join(';'))));
+  const blob=new Blob(['﻿'+lines.join('\n')],{type:'text/csv;charset=utf-8'});
+  const el=document.createElement('a');
+  el.href=URL.createObjectURL(blob);
+  el.download=`ganadores_${val('g-desde')}_${val('g-hasta')}.csv`;
+  el.click();
+}
+
+/* ─────── NOVEDADES DE PAGO ───────
+   Lista que llena Monitoreo con los pilotos a los que se les pagó una campaña
+   que NO debieron ganar. Vive en ClickHouse (dashboard_campanas_novedades) como
+   HISTÓRICO: el backend solo inserta, no hay borrado ni edición.
+
+   Cruce: una novedad "cruza" cuando su (ID piloto, ID campaña) está entre los
+   pagos del rango consultado y los filtros de arriba. Con eso:
+     pagado en general  = valor real pagado del rango (el mismo KPI de arriba)
+     no debió pagarse   = suma de las novedades que cruzan
+     pagado bien        = la diferencia
+   Si el mismo piloto + campaña se registró más de una vez en el mismo mes de
+   revisión, cuenta el registro más reciente (una corrección es un registro
+   nuevo, porque no se puede editar). */
+let NV = [];                 // histórico crudo (más reciente primero)
+let nvDisponible = true;
+let nvLoaded = false;
+let NV_TEND = [];            // total pagado por mes y moneda (CH)
+let chNvDona = null, chNvTend = null;
+let _nvVigentes = new Map(); // mes|driver|camp → registro vigente
+let _nvPorPar = new Map();   // driver|camp → vigente más reciente (para las marcas ⚠)
+const nvKey  = (drv, camp) => `${String(drv||'').toLowerCase()}|${String(camp||'')}`;
+const nvKeyM = r => `${r.mes_revision}|${nvKey(r.driver_id, r.id_campana)}`;
+const nvHdrs = extra => { const h=Object.assign({'Accept':'application/json'}, extra||{}); const t=AUTH_TOKEN(); if(t) h['X-Token']=t; return h; };
+const mesDe  = iso => String(iso||'').slice(0,7);
+const mesesAtras = (mes, n) => { const [y,m]=mes.split('-').map(Number); const d=new Date(y, m-1-n, 1); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`; };
+
+async function nvCargar(){
+  try{
+    const r = await fetch(`${API_BASE}/api/campanas_activas/novedades`, {headers:nvHdrs()});
+    const d = await r.json();
+    if(!r.ok || !d.ok) throw new Error(d.error || ('HTTP '+r.status));
+    NV = d.data || []; nvDisponible = d.disponible !== false; nvLoaded = true;
+  }catch(e){
+    NV = []; nvDisponible = false;
+    document.getElementById('nv-aviso').innerHTML = `<div class="nv-aviso">No se pudieron cargar las novedades: ${esc(e.message)}</div>`;
+  }
+  nvCalcVigentes();
+  const meses = [...new Set(NV.map(r=>r.mes_revision))].sort().reverse();
+  const sel = document.getElementById('nv-mes'); const prev = sel.value;
+  fill('nv-mes', meses); if(meses.includes(prev)) sel.value = prev;
+  nvRender();
+  if(ganLoaded) renderGanadores();   // pinta las marcas ⚠ en las tablas de pilotos
+  nvCargarTendencia();
+}
+
+function nvCalcVigentes(){
+  _nvVigentes = new Map();
+  // NV viene ordenado por mes DESC, registrado DESC; igual se compara la fecha
+  // para no depender del orden.
+  NV.forEach(r=>{
+    const k = nvKeyM(r), cur = _nvVigentes.get(k);
+    if(!cur || String(r.registrado_en) > String(cur.registrado_en)) _nvVigentes.set(k, r);
+  });
+  _nvPorPar = new Map();
+  _nvVigentes.forEach(r=>{
+    const k = nvKey(r.driver_id, r.id_campana), cur = _nvPorPar.get(k);
+    if(!cur || r.mes_revision > cur.mes_revision) _nvPorPar.set(k, r);
+  });
+}
+
+async function nvCargarTendencia(){
+  const hasta = mesDe(today());
+  // 12 meses, o desde la novedad más vieja (tope 36, lo pone el backend)
+  const masVieja = NV.reduce((m,r)=> r.mes_revision < m ? r.mes_revision : m, mesesAtras(hasta, 11));
+  try{
+    const r = await fetch(`${API_BASE}/api/campanas_activas/novedades_tendencia?desde=${masVieja}&hasta=${hasta}`, {headers:nvHdrs()});
+    const d = await r.json();
+    if(!r.ok || !d.ok) throw new Error(d.error || ('HTTP '+r.status));
+    NV_TEND = d.data || [];
+  }catch(e){
+    NV_TEND = [];
+    document.getElementById('nv-tend-mon').textContent = '· no se pudo cargar el total pagado: '+e.message;
+  }
+  nvRenderTendencia();
+}
+
+// Moneda de la novedad: la guardada; si no, la del pago cruzado.
+function nvMoneda(r, ganPorKey){
+  if(r.moneda) return r.moneda;
+  const g = ganPorKey && ganPorKey.get(nvKey(r.driver_id, r.id_campana));
+  return g ? g.moneda : '';
+}
+
+// Novedades que aplican a la vista: mes elegido + filtros de campaña/moneda.
+function nvFiltradas(ganPorKey){
+  const mes = val('nv-mes'), nom = val('g-nombre').toLowerCase(), moneda = val('g-moneda');
+  return NV.filter(r=>{
+    if(mes && r.mes_revision !== mes) return false;
+    if(nom && !((r.nombre_campana||'').toLowerCase().includes(nom) || (r.id_campana||'').toLowerCase().includes(nom))) return false;
+    if(moneda && (nvMoneda(r, ganPorKey)||'—') !== moneda) return false;
+    return true;
+  });
+}
+
+function nvGanPorKey(){
+  const m = new Map();
+  ganFiltradas().forEach(r=>{
+    const k = nvKey(r.driver_id, r.id_camp);
+    const a = m.get(k) || {neto:0, moneda:r.moneda||'—', nombre:r.nombre, nombre_camp:r.nombre_camp};
+    a.neto += (Number(r.valor_pagado)||0) - (Number(r.valor_reversado)||0);
+    m.set(k, a);
+  });
+  return m;
+}
+
+// Cruce de las novedades con los pagos en pantalla. Lo usan la tarjeta y el
+// informe gerencial, para que el Excel dé exactamente lo que se ve.
+function nvCalcCruce(){
+  const ganPorKey = nvGanPorKey();
+  const lista = nvFiltradas(ganPorKey);
+  const vig = lista.filter(r => _nvVigentes.get(nvKeyM(r)) === r);
+  const cruzan = vig.filter(r => ganPorKey.has(nvKey(r.driver_id, r.id_campana)));
+  const sinCruce = vig.filter(r => !ganPorKey.has(nvKey(r.driver_id, r.id_campana)));
+  const pagado  = [...ganPorKey.values()].reduce((s,a)=>s+a.neto, 0);
+  const noDebio = cruzan.reduce((s,r)=>s+(Number(r.valor_pagado)||0), 0);
+  const bien    = pagado - noDebio;
+  const pct     = pagado > 0 ? noDebio / pagado * 100 : 0;
+  const valSin  = sinCruce.reduce((s,r)=>s+(Number(r.valor_pagado)||0), 0);
+  return {ganPorKey, lista, vig, cruzan, sinCruce, pagado, noDebio, bien, pct, valSin};
+}
+
+function nvRender(){
+  const card = document.getElementById('nv-card'); if(!card) return;
+  const aviso = document.getElementById('nv-aviso');
+  if(!nvDisponible && nvLoaded) aviso.innerHTML = `<div class="nv-aviso">La tabla de novedades todavía no existe en ClickHouse (falta correr <code>db/clickhouse/dashboard_campanas_novedades.sql</code>). El resto del submódulo funciona normal.</div>`;
+  else if(nvLoaded) aviso.innerHTML = '';
+
+  const {ganPorKey, lista, cruzan, sinCruce, pagado, noDebio, bien, pct, valSin} = nvCalcCruce();
+
+  document.getElementById('nv-count').textContent = nvLoaded ? `· ${fmtNum(NV.length)} registros en el histórico` : '';
+  const k = (l, v, sub, c, col) => `<div class="kpi ${c}"><div class="kpi-label">${l}</div><div class="kpi-value">${v}</div>
+      ${sub?`<div class="kpi-sub">${sub}</div>`:''}<div class="kpi-accent" style="background:${col}"></div></div>`;
+  document.getElementById('nv-kpis').innerHTML = !ganLoaded
+    ? `<div class="no-data" style="grid-column:1/-1">Consultá un rango para cruzar las novedades con los pagos.</div>`
+    : [
+      k('Pagado en general',      fmtNum(Math.round(pagado)),  'valor real pagado del rango', 'purple', '#a78bfa'),
+      k('No debió pagarse',       fmtNum(Math.round(noDebio)), `${fmtNum(cruzan.length)} novedad(es) cruzadas`, 'vencida', '#ef4444'),
+      k('Pagado bien',            fmtNum(Math.round(bien)),    'general − no debió pagarse', 'activa', '#22c55e'),
+      k('% con novedad',          pct.toLocaleString('es-CO',{maximumFractionDigits:2})+'%', 'sobre el pagado en general', pct>0?'vencida':'activa', pct>0?'#f87171':'#22c55e'),
+      k('Novedades sin cruce',    fmtNum(sinCruce.length),     sinCruce.length ? `${fmtNum(Math.round(valSin))} · su pago no está en el rango/filtros` : 'todas cruzan', 'prog', '#3b82f6'),
+    ].join('');
+
+  // Dona del rango
+  if(chNvDona) chNvDona.destroy();
+  chNvDona = new Chart(document.getElementById('nv-chart-dona'), {type:'doughnut',
+    data:{labels:['Pagado bien','No debió pagarse'], datasets:[{data:[Math.max(bien,0), noDebio], backgroundColor:['#22c55e','#ef4444'], borderWidth:0}]},
+    options:{responsive:true, maintainAspectRatio:false, cutout:'62%',
+      plugins:{legend:{position:'bottom', labels:{font:{size:11}}},
+        tooltip:{callbacks:{label:c=>` ${c.label}: ${fmtNum(Math.round(c.raw))}`}}}}});
+
+  // Tabla del histórico (filtrada por mes/campaña/moneda, TODAS las versiones)
+  const body = document.getElementById('nv-tbl-body');
+  if(!nvLoaded){ body.innerHTML = `<tr><td colspan="11" class="no-data">Cargando novedades…</td></tr>`; }
+  else if(!lista.length){ body.innerHTML = `<tr><td colspan="11" class="no-data">${NV.length ? 'Ninguna novedad para el mes / filtros elegidos.' : 'Todavía no se ha registrado ninguna novedad. Usá «📝 Registrar novedades».'}</td></tr>`; }
+  else body.innerHTML = lista.map(r=>{
+    const reemp = _nvVigentes.get(nvKeyM(r)) !== r;
+    const g = ganPorKey.get(nvKey(r.driver_id, r.id_campana));
+    const cruce = reemp ? `<span class="badge b-neutral">reemplazado</span>`
+      : !ganLoaded ? '—'
+      : g ? `<span class="badge b-ok" title="Pago real del piloto en esa campaña, en el rango: ${fmtNum(Math.round(g.neto))} ${esc(g.moneda)}">✓ cruza · pagado ${fmtNum(Math.round(g.neto))}</span>`
+          : `<span class="badge b-warn" title="No hay pago de esa campaña a ese piloto en el rango/filtros consultados">sin pago en el rango</span>`;
+    return `<tr class="${reemp?'nv-reemplazado':''}">
+      <td><b>${esc(r.mes_revision)}</b></td>
+      <td class="nombre-cell">${esc(r.nombre_piloto)||'—'}</td>
+      <td class="id-cell">${esc(r.driver_id)}</td>
+      <td class="nombre-cell">${esc(r.nombre_campana)||'—'}</td>
+      <td class="id-cell">${esc(r.id_campana)}</td>
+      <td><b>${fmtNum(Math.round(Number(r.valor_pagado)||0))}</b> ${esc(nvMoneda(r, ganPorKey))}</td>
+      <td>${esc(r.fecha_pago)}</td>
+      <td style="max-width:320px;white-space:pre-wrap">${esc(r.observaciones)||'—'}</td>
+      <td class="nv-keep">${cruce}</td>
+      <td class="nv-keep">${esc(r.usuario)||'—'}</td>
+      <td class="nv-keep" style="white-space:nowrap">${esc(r.registrado_en)}</td>
+    </tr>`;
+  }).join('');
+}
+
+// Serie mensual de la tendencia (moneda del filtro, COP por defecto).
+function nvSerieTendencia(){
+  const moneda = val('g-moneda') || 'COP';
+  const pagadoMes = new Map();
+  NV_TEND.filter(t => t.moneda === moneda).forEach(t => pagadoMes.set(t.mes, Number(t.neto)||0));
+  const noDebioMes = new Map();
+  [..._nvVigentes.values()].forEach(r=>{
+    if((r.moneda || 'COP') !== moneda) return;
+    noDebioMes.set(r.mes_revision, (noDebioMes.get(r.mes_revision)||0) + (Number(r.valor_pagado)||0));
+  });
+  const meses = [...new Set([...pagadoMes.keys(), ...noDebioMes.keys()])].sort();
+  const noDebio = meses.map(m => noDebioMes.get(m)||0);
+  const bien    = meses.map((m,i) => Math.max((pagadoMes.get(m)||0) - noDebio[i], 0));
+  const pct     = meses.map((m,i) => { const p = pagadoMes.get(m)||0; return p>0 ? +(noDebio[i]/p*100).toFixed(2) : null; });
+  const pagado  = meses.map(m => pagadoMes.get(m)||0);
+  return {moneda, meses, pagado, noDebio, bien, pct};
+}
+
+function nvRenderTendencia(){
+  const canvas = document.getElementById('nv-chart-tend'); if(!canvas) return;
+  const {moneda, meses, noDebio, bien, pct} = nvSerieTendencia();
+  document.getElementById('nv-tend-mon').textContent = `· ${moneda}` + (val('g-moneda') ? '' : ' (elegí otra moneda en el filtro de arriba)');
+  if(chNvTend) chNvTend.destroy();
+  chNvTend = new Chart(canvas, {
+    data:{labels:meses, datasets:[
+      {type:'bar',  label:'Pagado bien',      data:bien,    backgroundColor:'#22c55ecc', stack:'p', yAxisID:'y', order:2},
+      {type:'bar',  label:'No debió pagarse', data:noDebio, backgroundColor:'#ef4444cc', stack:'p', yAxisID:'y', order:2},
+      {type:'line', label:'% con novedad',    data:pct,     borderColor:'#b45309', backgroundColor:'#b45309', yAxisID:'y1', tension:.25, spanGaps:true, order:1},
+    ]},
+    options:{responsive:true, maintainAspectRatio:false, interaction:{mode:'index', intersect:false},
+      plugins:{legend:{position:'bottom', labels:{font:{size:11}}},
+        tooltip:{callbacks:{label:c=> c.dataset.yAxisID==='y1' ? ` ${c.dataset.label}: ${c.raw==null?'—':c.raw.toLocaleString('es-CO')+'%'}` : ` ${c.dataset.label}: ${fmtNum(Math.round(c.raw))} ${moneda}`}}},
+      scales:{x:{stacked:true, ticks:{font:{size:10}, color:'#6b5f8a'}, grid:{display:false}},
+        y:{stacked:true, ticks:{font:{size:10}, color:'#a89fc0', callback:v=>Number(v).toLocaleString('es-CO',{notation:'compact'})}, grid:{color:'#ede9f5'}},
+        y1:{position:'right', beginAtZero:true, ticks:{font:{size:10}, color:'#b45309', callback:v=>v+'%'}, grid:{display:false}}}}});
+}
+
+// Elegir un mes = consultar los pagos de ese mes completo y cruzar contra él.
+function nvCambiarMes(){
+  const mes = val('nv-mes');
+  if(!mes){ nvRender(); return; }
+  const [y,m] = mes.split('-').map(Number);
+  const fin = new Date(y, m, 0).getDate();
+  document.getElementById('g-desde').value = `${mes}-01`;
+  document.getElementById('g-hasta').value = `${mes}-${String(fin).padStart(2,'0')}`;
+  cargarGanadores();
+}
+
+// Marca ⚠ en las tablas de pilotos cuando el par piloto+campaña tiene novedad
+// vigente (en cualquier mes), y el botón para registrarla si no la tiene.
+function nvMarca(driverId, camp){
+  const tiene = _nvPorPar.get(nvKey(driverId, camp.id));
+  if(tiene) return ` <span class="badge b-danger" title="${esc(tiene.mes_revision)} · ${esc(tiene.observaciones)}">⚠ novedad ${esc(tiene.mes_revision)}</span>`;
+  return ` <button class="nv-mini" title="Registrar que este pago no debió hacerse"
+      onclick="event.stopPropagation(); nvAbrirCon('${esc(driverId)}','${esc(camp.id)}')">＋ novedad</button>`;
+}
+
+/* ── Modal ── */
+function nvAbrir(prefill){
+  document.getElementById('nv-rows').innerHTML = '';
+  document.getElementById('nv-msg').textContent = '';
+  document.getElementById('nv-paste-box').style.display = 'none';
+  nvAgregarFila(prefill);
+  document.getElementById('nv-modal').classList.add('show');
+}
+function nvAbrirCon(driverId, idCamp){
+  nvAbrir({driver_id:driverId, id_campana:idCamp});
+}
+function nvCerrar(){ document.getElementById('nv-modal').classList.remove('show'); }
+
+function nvAgregarFila(v){
+  v = v || {};
+  const mesDef = v.mes_revision || val('nv-mes') || mesDe(val('g-desde')) || mesDe(today());
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td><input type="month" data-f="mes_revision" placeholder="AAAA-MM" value="${esc(mesDef)}"></td>
+    <td><input type="text" data-f="driver_id" placeholder="24 caracteres" value="${esc(v.driver_id||'')}" onchange="nvAutocompletar(this)"></td>
+    <td><input type="text" data-f="nombre_piloto" value="${esc(v.nombre_piloto||'')}"></td>
+    <td><input type="text" data-f="id_campana" value="${esc(v.id_campana||'')}" onchange="nvAutocompletar(this)"></td>
+    <td><input type="text" data-f="nombre_campana" value="${esc(v.nombre_campana||'')}"></td>
+    <td><input type="text" data-f="valor_pagado" inputmode="decimal" value="${esc(v.valor_pagado||'')}"></td>
+    <td><input type="date" data-f="fecha_pago" value="${esc(v.fecha_pago||'')}"></td>
+    <td><textarea data-f="observaciones" placeholder="¿Por qué no debió ganar?">${esc(v.observaciones||'')}</textarea>
+        <div class="nv-rowmsg"></div><div class="nv-rowinfo"></div></td>
+    <td><button class="nv-del" title="Quitar fila" onclick="this.closest('tr').remove()">✕</button></td>`;
+  tr.dataset.moneda = v.moneda || '';
+  document.getElementById('nv-rows').appendChild(tr);
+  if(v.driver_id || v.id_campana) nvAutocompletar(tr.querySelector('[data-f=driver_id]'));
+}
+
+// Completa nombres, valor y moneda con lo que ya está cargado en pantalla
+// (pagos del rango y catálogo de campañas). Nunca pisa lo que la persona
+// escribió a mano.
+function nvAutocompletar(input){
+  const tr = input.closest('tr');
+  const get = f => tr.querySelector(`[data-f=${f}]`);
+  const setSiVacio = (f, v) => { const el=get(f); if(el && !el.value.trim() && v!=null && v!=='') el.value = v; };
+  const drv  = get('driver_id').value.trim().toLowerCase();
+  const camp = get('id_campana').value.trim();
+  const filasPil = drv ? GAN.filter(r => String(r.driver_id).toLowerCase() === drv) : [];
+  if(filasPil.length) setSiVacio('nombre_piloto', filasPil[0].nombre);
+  const par = camp ? filasPil.filter(r => r.id_camp === camp) : [];
+  if(par.length){
+    const neto = par.reduce((s,r)=> s + (Number(r.valor_pagado)||0) - (Number(r.valor_reversado)||0), 0);
+    setSiVacio('nombre_campana', par[0].nombre_camp);
+    setSiVacio('valor_pagado', Math.round(neto));
+    tr.dataset.moneda = par[0].moneda || tr.dataset.moneda;
+  }
+  if(camp){
+    const g = GAN.find(r => r.id_camp === camp);
+    const c = ALL.find(r => r.id_camp === camp);
+    setSiVacio('nombre_campana', g ? g.nombre_camp : (c ? c.nombre : ''));
+    if(!tr.dataset.moneda) tr.dataset.moneda = (g && g.moneda) || (c && (c._moneda || c.moneda)) || '';
+  }
+  const info = tr.querySelector('.nv-rowinfo');
+  const mes = get('mes_revision').value;
+  const ya = drv && camp && _nvVigentes.get(`${mes}|${nvKey(drv, camp)}`);
+  info.textContent = ya ? `Ya hay una novedad de este piloto y campaña en ${mes} (registrada ${ya.registrado_en}): esta la reemplaza en la estadística.`
+                   : (drv && camp && ganLoaded && !par.length ? 'Ojo: no hay pago de esta campaña a este piloto en el rango consultado.' : '');
+}
+
+function nvTogglePegar(){
+  const b = document.getElementById('nv-paste-box');
+  b.style.display = b.style.display === 'none' ? '' : 'none';
+  if(b.style.display === '') document.getElementById('nv-paste').focus();
+}
+
+// Excel pega TSV. Acepta fechas dd/mm/aaaa y meses mm/aaaa, además de ISO.
+function nvNormFecha(s){
+  s = String(s||'').trim();
+  let m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);
+  if(m) return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+  m = s.match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/);
+  if(m) return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+  return s;
+}
+function nvNormMes(s){
+  s = String(s||'').trim();
+  let m = s.match(/^(\d{1,2})[\/\-.](\d{4})$/);
+  if(m) return `${m[2]}-${m[1].padStart(2,'0')}`;
+  m = s.match(/^(\d{4})[\/\-.](\d{1,2})/);
+  if(m) return `${m[1]}-${m[2].padStart(2,'0')}`;
+  return s;
+}
+function nvPegar(){
+  const txt = document.getElementById('nv-paste').value;
+  const lineas = txt.split(/\r?\n/).filter(l => l.trim());
+  let n = 0;
+  // Si la única fila del modal está vacía, se reemplaza en vez de dejarla colgando.
+  const filas = [...document.querySelectorAll('#nv-rows tr')];
+  if(filas.length === 1 && ![...filas[0].querySelectorAll('input,textarea')].some(e => e.value.trim() && e.dataset.f!=='mes_revision')) filas[0].remove();
+  lineas.forEach((l, i) => {
+    const c = l.split('\t');
+    if(i === 0 && /mes/i.test(c[0]||'') && /piloto/i.test(l)) return;   // encabezado
+    nvAgregarFila({mes_revision:nvNormMes(c[0]), driver_id:(c[1]||'').trim(), nombre_piloto:(c[2]||'').trim(),
+      id_campana:(c[3]||'').trim(), nombre_campana:(c[4]||'').trim(), valor_pagado:(c[5]||'').trim(),
+      fecha_pago:nvNormFecha(c[6]), observaciones:(c.slice(7).join(' ')||'').trim()});
+    n++;
+  });
+  document.getElementById('nv-paste').value = '';
+  document.getElementById('nv-paste-box').style.display = 'none';
+  document.getElementById('nv-msg').textContent = `${n} fila(s) agregadas desde Excel — revisalas antes de guardar.`;
+}
+
+async function nvGuardar(){
+  const trs = [...document.querySelectorAll('#nv-rows tr')];
+  const registros = trs.map(tr => {
+    const o = {};
+    tr.querySelectorAll('[data-f]').forEach(el => { o[el.dataset.f] = el.value.trim(); });
+    o.moneda = tr.dataset.moneda || '';
+    return o;
+  });
+  trs.forEach(tr => { tr.classList.remove('nv-err'); tr.querySelector('.nv-rowmsg').textContent=''; });
+  if(!registros.length){ document.getElementById('nv-msg').textContent = 'Agregá al menos una fila.'; return; }
+  const msg = document.getElementById('nv-msg');
+  msg.textContent = 'Guardando…';
+  try{
+    const r = await fetch(`${API_BASE}/api/campanas_activas/novedades`, {method:'POST',
+      headers:nvHdrs({'Content-Type':'application/json'}), body:JSON.stringify({registros})});
+    const d = await r.json().catch(()=>({}));
+    if(!r.ok || !d.ok){
+      (d.errores||[]).forEach(e => { const tr = trs[e.fila-1]; if(tr){ tr.classList.add('nv-err'); tr.querySelector('.nv-rowmsg').textContent = e.error; } });
+      throw new Error(d.error || ('HTTP '+r.status));
+    }
+    msg.textContent = '';
+    nvCerrar();
+    await nvCargar();
+    alert(`✅ ${d.guardados} novedad(es) guardadas en el histórico.`);
+  }catch(e){
+    msg.textContent = '✕ ' + e.message;
+    msg.style.color = 'var(--red-text)';
+    setTimeout(()=>{ msg.style.color=''; }, 4000);
+  }
+}
+
+// Informe gerencial (.xlsx): lo arma el backend con lo que ya está cruzado en
+// pantalla (CampanasNovedadesInformeBuilder).
+function nvPayloadInforme(){
+  const c = nvCalcCruce(), t = nvSerieTendencia();
+  return {
+    cruzado: !!ganLoaded,
+    rango:   ganLoaded ? {desde: val('g-desde'), hasta: val('g-hasta')} : {},
+    filtros: {mes_revision: val('nv-mes'), pais: val('g-pais'), moneda: val('g-moneda'), campana: val('g-nombre')},
+    kpis: {pagado: c.pagado, no_debio: c.noDebio, bien: c.bien, pct: c.pct,
+           cruzan: c.cruzan.length, sin_cruce: c.sinCruce.length, valor_sin_cruce: c.valSin},
+    tendencia_moneda: t.moneda,
+    tendencia: t.meses.map((m,i) => ({mes: m, pagado: t.pagado[i], no_debio: t.noDebio[i], bien: t.bien[i], pct: t.pct[i]})),
+    novedades: c.vig.map(r => {
+      const g = c.ganPorKey.get(nvKey(r.driver_id, r.id_campana));
+      return {mes_revision: r.mes_revision, driver_id: r.driver_id, nombre_piloto: r.nombre_piloto,
+              id_campana: r.id_campana, nombre_campana: r.nombre_campana, moneda: nvMoneda(r, c.ganPorKey),
+              valor_pagado: Number(r.valor_pagado)||0, fecha_pago: r.fecha_pago, observaciones: r.observaciones,
+              usuario: r.usuario, registrado_en: r.registrado_en,
+              cruza: ganLoaded ? !!g : null, pagado_real: g ? g.neto : null};
+    }),
+  };
+}
+
+async function nvExportInforme(){
+  if(!nvLoaded){ alert('Las novedades todavía se están cargando.'); return; }
+  const payload = nvPayloadInforme();
+  if(!payload.novedades.length){ alert('No hay novedades vigentes con el mes y los filtros elegidos.'); return; }
+  showOverlay('Armando el informe gerencial…');
+  let url=null;
+  try{
+    const r = await fetch(`${API_BASE}/api/campanas_activas/novedades_informe`,
+                          {method:'POST', headers:nvHdrs({'Content-Type':'application/json'}), body:JSON.stringify(payload)});
+    if(!r.ok){
+      let msg='HTTP '+r.status;
+      try{ const j=await r.json(); if(j && j.error) msg=j.error; }catch(_){}
+      throw new Error(msg);
+    }
+    const blob = await r.blob();
+    const cd = (r.headers.get('Content-Disposition')||'').match(/filename="?([^";]+)"?/);
+    url = URL.createObjectURL(blob);
+    const el=document.createElement('a');
+    el.href=url;
+    el.download = cd ? cd[1] : `Informe_Gerencial_Novedades_Campanas_${today()}.xlsx`;
+    el.click();
+  }catch(e){
+    alert('No se pudo generar el informe: '+e.message);
+  }finally{
+    if(url) setTimeout(()=>URL.revokeObjectURL(url), 30000);
+    hideOverlay();
+  }
+}
+
+function nvExportCsv(){
+  if(!NV.length){ alert('No hay novedades registradas.'); return; }
+  const ganPorKey = nvGanPorKey();
+  const cols = ['Mes revisión','ID piloto','Nombre piloto','ID campaña','Nombre campaña','Moneda','Valor pagado',
+                'Fecha del pago','Observaciones','Vigente','Cruza con el rango consultado','Registró','Registrado'];
+  const escCsv = s => { s=(s==null?'':String(s)); return /[";\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s; };
+  const lines = [cols.join(';')];
+  NV.forEach(r => lines.push([r.mes_revision, r.driver_id, r.nombre_piloto, r.id_campana, r.nombre_campana,
+    nvMoneda(r, ganPorKey), Math.round(Number(r.valor_pagado)||0), r.fecha_pago, r.observaciones,
+    _nvVigentes.get(nvKeyM(r))===r ? 'Sí' : 'Reemplazado',
+    ganLoaded ? (ganPorKey.has(nvKey(r.driver_id, r.id_campana)) ? 'Sí' : 'No') : '',
+    r.usuario, r.registrado_en].map(escCsv).join(';')));
+  const blob = new Blob(['﻿'+lines.join('\n')], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `novedades_campanas_${today()}.csv`;
+  a.click();
+}
+
+// ── STATUS / OVERLAY ──
+function setStatus(kind,txt){
+  const el=document.getElementById('status-pill');
+  el.className='pill '+(kind==='ok'?'pill-live':kind==='err'?'pill-err':'pill-load');
+  el.textContent=txt;
+}
+function showOverlay(msg){ document.getElementById('overlay-msg').textContent=msg; document.getElementById('overlay').classList.add('show'); }
+function hideOverlay(){ document.getElementById('overlay').classList.remove('show'); }
+
+// ── INIT ──
+document.getElementById('f-ref').value = today();
+// Rango por defecto del submódulo Ganadores: últimos 30 días
+document.getElementById('g-desde').value = daysAgo(30);
+document.getElementById('g-hasta').value = today();
+cargar();
+function daysAgo(n){ const d=new Date(); d.setDate(d.getDate()-n); return d.toISOString().slice(0,10); }
+</script>
+</body>
+</html>

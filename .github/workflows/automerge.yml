@@ -1,0 +1,23 @@
+name: Auto-merge PRs labeled automerge
+on:
+  pull_request:
+    types: [labeled, opened, reopened, synchronize, ready_for_review]
+
+permissions:
+  pull-requests: write
+  contents: write
+
+jobs:
+  automerge:
+    runs-on: self-hosted
+    steps:
+      - name: Auto-merge if labeled
+        uses: pascalgn/automerge-action@v0.15.3
+        # ⚠️ Esta acción se configura por VARIABLES DE ENTORNO, no por `with:`.
+        # Con `with: github_token:` el token no le llega y el job muere en el
+        # primer paso con "ERROR environment variable GITHUB_TOKEN not set!"
+        # (falló así en todos los PR desde que se agregó el workflow).
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MERGE_LABELS: automerge
+          MERGE_METHOD: squash

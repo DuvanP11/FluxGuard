@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Extractos Picash · Picap Monitoreo</title>
+<link rel="icon" href="picap-logo.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* v3.3.165 — Extractos Picash. Página propia (misma sesión del portal, X-Token), igual
+   que Gamification. La API vive en Api::ExtractosPicashController. */
+:root{--morado:#9726d7;--morado-oscuro:#5b1a82;--tinta:#1e1a2b;--tinta-2:#5f5876;--linea:#cfc8dc;--gris:#f3f0f8;--pos:#1e7a46;--neg:#b42318;--editor-w:340px}
+*{box-sizing:border-box}
+html,body{margin:0;background:#e9e6ef;color:var(--tinta);font-family:"IBM Plex Sans",system-ui,-apple-system,sans-serif;font-size:12.5px;line-height:1.4}
+.mono{font-family:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+.num{font-family:"IBM Plex Mono",ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.pos{color:var(--pos)}.neg{color:var(--neg)}
+/* editor */
+.editor{position:fixed;top:0;left:0;bottom:0;width:var(--editor-w);background:#fff;border-right:1px solid var(--linea);overflow-y:auto;padding:0 16px 16px;z-index:10;display:flex;flex-direction:column;gap:14px}
+.editor[hidden]{display:none}
+.editor-head{display:flex;align-items:center;justify-content:space-between;padding:14px 0 6px;border-bottom:2px solid var(--morado);position:sticky;top:0;background:#fff;z-index:1}
+.editor h1{font-size:15px;margin:0;color:var(--morado-oscuro)}
+.editor h2{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--tinta-2);margin:0 0 8px}
+.editor-sec{display:flex;flex-direction:column;gap:8px}
+.editor label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--tinta-2);flex:1}
+.editor input,.editor textarea{font:inherit;font-size:13px;color:var(--tinta);padding:6px 8px;border:1px solid var(--linea);border-radius:4px;width:100%;background:#fff}
+.editor input:focus,.editor textarea:focus{outline:2px solid var(--morado);outline-offset:1px;border-color:var(--morado)}
+.row{display:flex;gap:8px}
+.editor-foot{margin-top:auto;display:flex;flex-wrap:wrap;gap:8px;padding-top:10px;border-top:1px solid var(--linea)}
+.editor select{font:inherit;font-size:13px;color:var(--tinta);padding:6px 8px;border:1px solid var(--linea);border-radius:4px;width:100%;background:#fff}
+.candidatos{display:flex;flex-direction:column;gap:6px}
+.candidato{border:1px solid var(--linea);border-radius:5px;padding:7px 9px;cursor:pointer;font-size:12px;line-height:1.35}
+.candidato:hover{background:var(--gris);border-color:var(--morado)}
+.candidato b{display:block}
+.candidato small{color:var(--tinta-2)}
+.hint{font-size:11.5px;color:var(--tinta-2);margin:0}.hint.error{color:var(--neg)}.hint.ok{color:var(--pos)}
+.btn{font:inherit;font-size:12.5px;font-weight:500;padding:7px 12px;border-radius:5px;cursor:pointer;border:1px solid var(--linea);background:#fff;color:var(--tinta)}
+.btn:hover{background:var(--gris)}
+.btn-primary{background:var(--morado);border-color:var(--morado);color:#fff}.btn-primary:hover{background:var(--morado-oscuro)}
+.btn-mail{background:#7c3aed;border-color:#7c3aed;color:#fff}.btn-mail:hover{background:#6d28d9}
+.btn-ghost{border:0;font-size:16px;padding:2px 8px}
+.btn-flotante{position:fixed;top:14px;left:14px;z-index:10;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.btn[disabled]{opacity:.6;cursor:wait}
+/* hoja */
+.hoja{width:210mm;min-height:297mm;margin:24px auto;margin-left:calc(var(--editor-w) + 40px);background:#fff;padding:14mm 14mm 12mm;box-shadow:0 4px 24px rgba(30,26,43,.15)}
+body.editor-oculto .hoja{margin-left:auto}
+.cabecera{display:flex;justify-content:space-between;gap:20px;align-items:flex-start}
+.marca{display:flex;flex-direction:column;gap:10px}
+.logo{width:150px;height:auto;display:block}
+.empresa{font-size:11.5px;color:var(--tinta-2);line-height:1.45}
+.empresa-nombre{font-weight:700;color:var(--tinta);font-size:12.5px}
+.caja-cuenta{border:1.5px solid var(--tinta);padding:8px 12px;min-width:300px;font-size:12px}
+.caja-titulo{font-weight:700;font-size:14px;text-align:center;letter-spacing:.04em;margin-bottom:6px}
+.caja-fila{display:flex;gap:6px;flex-wrap:wrap;align-items:baseline;padding:2px 0}
+.caja-fila .sep{margin-left:auto}
+.caja-gen{border-top:1px solid var(--linea);margin-top:4px;padding-top:5px;color:var(--tinta-2)}
+.titular{margin-top:16px;border:1px solid var(--linea);border-radius:4px;padding:10px 12px;background:var(--gris)}
+.titular-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 16px}
+.titular-grid>div{display:flex;flex-direction:column;gap:1px}
+.titular-grid .num{text-align:left}
+.lbl{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--tinta-2)}
+.bloque{margin-top:16px}
+.bloque-titulo{background:var(--morado);color:#fff;text-align:center;font-weight:700;letter-spacing:.06em;padding:4px;font-size:12px;border-radius:3px 3px 0 0}
+.resumen{display:grid;grid-template-columns:1fr 1fr;gap:0 28px;border:1px solid var(--linea);border-top:0;padding:8px 12px}
+.resumen-col>div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:3px 0;border-bottom:1px dotted var(--linea)}
+.resumen-col>div:last-child{border-bottom:0}
+.resumen-col span{font-size:11px;letter-spacing:.03em;color:var(--tinta-2)}
+.resumen-col small{color:var(--tinta-2);font-weight:400}
+.tabla{width:100%;border-collapse:collapse;font-size:11.5px;border:1px solid var(--linea);border-top:0}
+.tabla th{background:var(--gris);font-size:10.5px;letter-spacing:.06em;text-align:left;padding:5px 8px;border-bottom:1px solid var(--linea)}
+.tabla th.num{text-align:right}
+.tabla td{padding:3.5px 8px;border-bottom:1px solid #ece8f3;vertical-align:top}
+.tabla td.fecha{white-space:nowrap;font-family:"IBM Plex Mono",ui-monospace,monospace}
+.tabla td.desc small{display:block;color:var(--tinta-2);font-size:10.5px}
+.tabla td.ref{font-family:"IBM Plex Mono",ui-monospace,monospace;color:var(--tinta-2)}
+.tabla tfoot td{font-weight:700;background:var(--gris);border-top:2px solid var(--linea)}
+.tabla tr.rechazado td{color:var(--tinta-2)}
+.tabla tr.rechazado td.desc{text-decoration:line-through;text-decoration-color:var(--linea)}
+.pie{margin-top:18px;padding-top:8px;border-top:1px solid var(--linea);font-size:10.5px;color:var(--tinta-2)}
+.pie-fuente{margin-top:4px}
+/* modal email */
+.modal{position:fixed;inset:0;background:rgba(30,26,43,.45);display:flex;align-items:center;justify-content:center;z-index:50}
+.modal[hidden]{display:none}
+.modal-box{background:#fff;border-radius:10px;width:min(520px,92vw);padding:18px 20px;display:flex;flex-direction:column;gap:10px;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.modal-box h3{margin:0 0 4px;font-size:15px;color:var(--morado-oscuro)}
+.modal-box label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--tinta-2)}
+.modal-box input,.modal-box textarea{font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--linea);border-radius:4px;width:100%}
+.modal-acciones{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
+/* sin sesión */
+.login{position:fixed;inset:0;background:#6a21d3;display:flex;align-items:center;justify-content:center;z-index:60}
+.login form{background:#fff;border-radius:12px;padding:24px 28px;min-width:300px;display:flex;flex-direction:column;gap:10px}
+.login a{color:var(--morado)}
+/* v3.3.166: SOLO screen. En la vista de impresión el ancho del viewport es el del A4 (~794 px) y
+   esta regla ocultaba la hoja con el panel abierto → el PDF del navegador salía en blanco. */
+@media screen and (max-width:900px){.editor{width:100%}.hoja{width:auto;margin:12px;padding:16px}body:not(.editor-oculto) .hoja{display:none}.cabecera{flex-direction:column}.caja-cuenta{min-width:0}.titular-grid{grid-template-columns:1fr 1fr}.resumen{grid-template-columns:1fr}}
+@page{size:A4;margin:12mm}
+@media print{html,body{background:#fff}.editor,.btn-flotante,.modal{display:none!important}.hoja{display:block!important;width:auto;min-height:0;margin:0;padding:0;box-shadow:none}.tabla thead{display:table-header-group}.tabla tr{break-inside:avoid}.bloque-titulo,.tabla th,.titular,.tabla tfoot td{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body>
+
+<aside id="editor" class="editor">
+  <header class="editor-head">
+    <h1>Extractos Picash</h1>
+    <button type="button" id="btn-cerrar" class="btn btn-ghost" title="Ocultar panel">✕</button>
+  </header>
+
+  <section class="editor-sec">
+    <h2>Cuenta a consultar</h2>
+    <div class="row">
+      <label>Buscar por
+        <select id="f-tipo">
+          <option value="id_usuario">ID usuario</option>
+          <option value="id_picash">ID Picash (billetera)</option>
+          <option value="celular">Celular</option>
+          <option value="documento">Documento</option>
+          <option value="correo">Correo</option>
+        </select>
+      </label>
+      <label>Valor<input id="f-valor" spellcheck="false" placeholder="Enter para buscar"></label>
+    </div>
+    <div class="row">
+      <button type="button" id="btn-buscar" class="btn btn-primary">Buscar</button>
+    </div>
+    <div id="candidatos" class="candidatos" hidden></div>
+    <input id="f-passenger" type="hidden"><input id="f-wallet" type="hidden">
+    <div class="row">
+      <label>Desde<input id="f-desde" type="date"></label>
+      <label>Hasta<input id="f-hasta" type="date"></label>
+    </div>
+    <p id="estado-carga" class="hint">Buscá la cuenta por ID, celular, documento o correo.</p>
+  </section>
+
+  <section class="editor-sec">
+    <h2>Empresa</h2>
+    <label>Razón social<input id="f-empresa"></label>
+    <label>NIT<input id="f-nit"></label>
+    <label>Dirección<input id="f-direccion"></label>
+    <div class="row"><label>Teléfono<input id="f-telefono"></label><label>Ciudad<input id="f-ciudad"></label></div>
+    <label>Email<input id="f-email"></label>
+  </section>
+
+  <section class="editor-sec">
+    <h2>Titular</h2>
+    <label>Nombre<input id="f-nombre"></label>
+    <div class="row"><label>Documento<input id="f-documento"></label><label>Cargo<input id="f-cargo" placeholder="Ej: Analista de Monitoreo"></label></div>
+    <div class="row"><label>Salario básico<input id="f-salario-basico" type="number" min="0" step="1000"></label><label>Salario Picash<input id="f-salario-picash" type="number" min="0" step="1000"></label></div>
+    <div class="row"><label>Fecha de ingreso<input id="f-ingreso" type="date"></label><label>Fecha de generación<input id="f-generacion" type="date"></label></div>
+  </section>
+
+  <section class="editor-sec">
+    <h2>Cuenta</h2>
+    <label>Número de cuenta<input id="f-numero"></label>
+    <div class="row"><label>Banco<input id="f-banco"></label><label>Tipo<input id="f-tipo"></label></div>
+    <label>Nota al pie<textarea id="f-nota" rows="2"></textarea></label>
+  </section>
+
+  <footer class="editor-foot">
+    <button type="button" id="btn-pdf" class="btn btn-primary">Descargar PDF</button>
+    <button type="button" id="btn-excel" class="btn">Descargar Excel</button>
+    <button type="button" id="btn-imprimir" class="btn" title="Vista de impresión del navegador">Imprimir</button>
+    <button type="button" id="btn-email" class="btn btn-mail">✉ Enviar por email</button>
+    <button type="button" id="btn-reset" class="btn">Restablecer</button>
+  </footer>
+</aside>
+
+<button type="button" id="btn-abrir" class="btn btn-flotante" hidden>✎ Editar</button>
+
+<main class="hoja" id="hoja">
+  <header class="cabecera">
+    <div class="marca">
+      <img src="picap-logo.png" alt="Picap" class="logo">
+      <div class="empresa">
+        <div class="empresa-nombre" data-bind="empresa"></div>
+        <div>NIT <span data-bind="nit"></span></div>
+        <div data-bind="direccion"></div>
+        <div><span data-bind="ciudad"></span> · Tel. <span data-bind="telefono"></span></div>
+        <div data-bind="email"></div>
+      </div>
+    </div>
+    <div class="caja-cuenta">
+      <div class="caja-titulo">ESTADO DE CUENTA</div>
+      <div class="caja-fila"><span>DESDE:</span> <b data-bind="desde"></b> <span class="sep">HASTA:</span> <b data-bind="hasta"></b></div>
+      <div class="caja-fila"><b>CUENTA PICASH</b></div>
+      <div class="caja-fila"><span>NÚMERO</span> <b class="mono" data-bind="numero"></b></div>
+      <div class="caja-fila"><span data-bind="banco"></span> · <span data-bind="tipo"></span></div>
+      <div class="caja-fila caja-gen"><span>GENERADO:</span> <b data-bind="generacion"></b></div>
+    </div>
+  </header>
+
+  <section class="titular">
+    <div class="titular-grid">
+      <div><span class="lbl">Nombre</span><b data-bind="nombre"></b></div>
+      <div><span class="lbl">Documento</span><b class="mono" data-bind="documento"></b></div>
+      <div><span class="lbl">Cargo</span><b data-bind="cargo"></b></div>
+      <div><span class="lbl">Fecha de ingreso</span><b data-bind="ingreso"></b></div>
+      <div><span class="lbl">Salario básico</span><b class="num" data-bind="salario_basico"></b></div>
+      <div><span class="lbl">Salario Picash</span><b class="num" data-bind="salario_picash"></b></div>
+    </div>
+  </section>
+
+  <section class="bloque">
+    <div class="bloque-titulo">RESUMEN</div>
+    <div class="resumen">
+      <div class="resumen-col">
+        <div><span>SALDO ANTERIOR</span><b class="num" data-bind="r_saldo_anterior"></b></div>
+        <div><span>TOTAL ABONOS <small data-bind="r_abonos_n"></small></span><b class="num pos" data-bind="r_abonos"></b></div>
+        <div><span>TOTAL CARGOS <small data-bind="r_cargos_n"></small></span><b class="num neg" data-bind="r_cargos"></b></div>
+        <div><span>SALDO SEGÚN MOVIMIENTOS</span><b class="num" data-bind="r_saldo_final"></b></div>
+      </div>
+      <div class="resumen-col">
+        <div><span>MOVIMIENTOS EN EL PERÍODO</span><b class="num" data-bind="r_movs"></b></div>
+        <div><span>PAGOS RRHH (NÓMINA) <small data-bind="r_rrhh_n"></small></span><b class="num pos" data-bind="r_rrhh"></b></div>
+        <div><span>SALDO ACTUAL EN BILLETERA</span><b class="num" data-bind="r_saldo_billetera"></b></div>
+        <div><span>ÚLTIMO RETIRO</span><b data-bind="r_ultimo_retiro"></b></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="bloque">
+    <div class="bloque-titulo">PAGOS REALIZADOS DESDE RRHH</div>
+    <table class="tabla">
+      <thead><tr><th>FECHA</th><th>DESCRIPCIÓN</th><th>REFERENCIA</th><th class="num">VALOR</th></tr></thead>
+      <tbody id="tb-rrhh"></tbody>
+      <tfoot><tr><td colspan="2">TOTAL PAGOS RRHH</td><td data-bind="rrhh_total_n"></td><td class="num" data-bind="rrhh_total"></td></tr></tfoot>
+    </table>
+  </section>
+
+  <section class="bloque">
+    <div class="bloque-titulo">MOVIMIENTOS</div>
+    <table class="tabla">
+      <thead><tr><th>FECHA</th><th>DESCRIPCIÓN</th><th>REFERENCIA</th><th class="num">VALOR</th><th class="num">SALDO</th></tr></thead>
+      <tbody id="tb-movs"></tbody>
+    </table>
+    <p id="sin-movs" class="hint">Todavía no hay datos cargados.</p>
+  </section>
+
+  <footer class="pie">
+    <div data-bind="nota"></div>
+    <div class="pie-fuente">Generado desde el portal de Monitoreo · fuente: <span data-bind="fuente"></span> · <span data-bind="wallet_id" class="mono"></span></div>
+  </footer>
+</main>
+
+<!-- Enviar por email (mismo flujo que Validador de Dispersiones: job + polling) -->
+<div id="modal-email" class="modal" hidden>
+  <div class="modal-box">
+    <h3>Enviar extracto por email</h3>
+    <label>Para *<input id="m-para" placeholder="uno@picap.co, otro@picap.co"></label>
+    <div class="row"><label>CC<input id="m-cc"></label><label>CCO<input id="m-bcc"></label></div>
+    <label>Asunto<input id="m-asunto" placeholder="(por defecto: Extracto Picash · titular · período)"></label>
+    <label>Mensaje<textarea id="m-mensaje" rows="3" placeholder="Texto que va arriba del resumen en el correo"></textarea></label>
+    <p id="m-estado" class="hint">Se adjuntan el extracto en PDF y el Excel completo (Extracto · Pagos RRHH · Movimientos).</p>
+    <div class="modal-acciones">
+      <button type="button" id="m-cancelar" class="btn">Cancelar</button>
+      <button type="button" id="m-enviar" class="btn btn-mail">Enviar</button>
+    </div>
+  </div>
+</div>
+
+<script src="/jobs_entre_pods.js"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (s) { return document.querySelector(s); };
+  var hoy = function () { return new Date().toISOString().slice(0, 10); };
+
+  // ─── sesión del portal ───
+  function token() { try { return localStorage.getItem("picap_token") || ""; } catch (e) { return ""; } }
+  async function api(url, opts) {
+    opts = opts || {};
+    var headers = Object.assign({ "X-Token": token(), "Accept": "application/json" }, opts.headers || {});
+    var r = await fetch(url, Object.assign({}, opts, { headers: headers }));
+    var d; try { d = await r.json(); } catch (e) { d = { ok: false, error: "respuesta no válida (" + r.status + ")" }; }
+    if (r.status === 401) sinSesion("Tu sesión del portal expiró o no has iniciado sesión.");
+    if (r.status === 403) sinSesion(d.error || "Acceso restringido.");
+    d.http = r.status; return d;
+  }
+  function sinSesion(msg) {
+    if ($("#loginAviso")) return;
+    var d = document.createElement("div"); d.id = "loginAviso"; d.className = "login";
+    d.innerHTML = '<form onsubmit="return false"><b style="font-size:15px">Extractos Picash</b><small>' + esc(msg) + '</small><small>Iniciá sesión en el <a href="/" target="_blank">portal de Monitoreo</a> y recargá esta pestaña.</small><button class="btn btn-primary" onclick="location.reload()">Recargar</button></form>';
+    document.body.appendChild(d);
+  }
+
+  var DEFAULTS = {
+    passenger: "", wallet: "", tipo_busqueda: "id_usuario", valor_busqueda: "", desde: "2022-08-05", hasta: hoy(),
+    empresa: "DIGITAL PLATFORMS COLOMBIA S.A.S", nit: "901381198",
+    direccion: "AK 86 55 A 75 ST 1 BG 20 CC NUESTRO BOGOTÁ", telefono: "",
+    ciudad: "Bogotá - Colombia", email: "",
+    nombre: "", documento: "", cargo: "", salario_basico: "", salario_picash: "", ingreso: "", generacion: hoy(),
+    numero: "", banco: "", tipo: "",
+    nota: "Este extracto refleja los movimientos de la cuenta Picash del titular registrados en la plataforma Picap. Los valores están expresados en pesos colombianos (COP)."
+  };
+  var CAMPOS = Object.keys(DEFAULTS);
+  var INPUT_IDS = { tipo_busqueda: "#f-tipo", valor_busqueda: "#f-valor" };
+  var inputId = function (k) { return INPUT_IDS[k] || "#f-" + k.replace(/_/g, "-"); };
+  var NO_TOCADO = ["passenger", "wallet", "tipo_busqueda", "valor_busqueda", "desde", "hasta"];
+  var estado = Object.assign({}, DEFAULTS), datos = null, tocado = {};
+
+  // ─── persistencia por billetera (solo en este navegador) ───
+  function claveLS() { return "extracto_picash:" + (estado.wallet || estado.passenger || "default"); }
+  function guardar() { try { localStorage.setItem(claveLS(), JSON.stringify({ estado: estado, tocado: tocado })); } catch (e) {} }
+  function restaurar(clave) {
+    try { var raw = localStorage.getItem("extracto_picash:" + clave); if (!raw) return false;
+      var o = JSON.parse(raw); estado = Object.assign({}, DEFAULTS, o.estado); tocado = o.tocado || {}; return true; } catch (e) { return false; }
+  }
+
+  // ─── formato ───
+  var fmtCOP = new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 });
+  var dinero = function (v) { return (v === null || v === undefined || v === "" || isNaN(v)) ? "—" : fmtCOP.format(Math.round(Number(v))); };
+  var fechaLarga = function (iso) { if (!iso) return "—"; var p = iso.slice(0, 10).split("-").map(Number); return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString("es-CO", { day: "2-digit", month: "long", year: "numeric" }); };
+  var fechaCorta = function (s) { return s ? s.slice(0, 10).split("-").reverse().join("/") : ""; };
+  var hora = function (s) { return s && s.length >= 16 ? s.slice(11, 16) : ""; };
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  var signo = function (v) { return v > 0 ? "pos" : v < 0 ? "neg" : ""; };
+
+  // ─── render ───
+  function bind(k, v) { document.querySelectorAll('[data-bind="' + k + '"]').forEach(function (el) { el.textContent = v; }); }
+  function filtrarPeriodo(movs) { return movs.filter(function (m) { var f = m.fecha.slice(0, 10); return (!estado.desde || f >= estado.desde) && (!estado.hasta || f <= estado.hasta); }); }
+  function vale(m) { return m.valor !== null && m.moneda === "COP" && m.estado !== -1; }
+  function calcularResumen(movs) {
+    var todos = (datos && datos.movimientos) || [];
+    var suma = function (xs) { return xs.reduce(function (a, m) { return a + m.valor; }, 0); };
+    var ant = todos.filter(function (m) { return vale(m) && estado.desde && m.fecha.slice(0, 10) < estado.desde; });
+    var ab = movs.filter(function (m) { return vale(m) && m.valor > 0; });
+    var ca = movs.filter(function (m) { return vale(m) && m.valor < 0; });
+    var rr = movs.filter(function (m) { return vale(m) && m.rrhh; });
+    var sa = suma(ant);
+    return { saldo_anterior: sa, abonos: suma(ab), abonos_n: ab.length, cargos: suma(ca), cargos_n: ca.length, rrhh: suma(rr), rrhh_n: rr.length, saldo_final: sa + suma(ab) + suma(ca) };
+  }
+  function render() {
+    ["empresa", "nit", "direccion", "telefono", "ciudad", "email", "nota"].forEach(function (k) { bind(k, estado[k]); });
+    bind("desde", fechaCorta(estado.desde) || "—"); bind("hasta", fechaCorta(estado.hasta) || "—");
+    bind("generacion", fechaLarga(estado.generacion));
+    bind("numero", estado.numero || "—"); bind("banco", estado.banco || "—"); bind("tipo", estado.tipo || "—");
+    bind("nombre", estado.nombre || "—"); bind("documento", estado.documento || "—"); bind("cargo", estado.cargo || "—");
+    bind("ingreso", estado.ingreso ? fechaLarga(estado.ingreso) : "—");
+    bind("salario_basico", estado.salario_basico !== "" ? dinero(estado.salario_basico) : "—");
+    bind("salario_picash", estado.salario_picash !== "" ? dinero(estado.salario_picash) : "—");
+    bind("wallet_id", (datos && datos.wallet_id) || estado.wallet || "");
+
+    var movs = filtrarPeriodo((datos && datos.movimientos) || []);
+    var r = calcularResumen(movs);
+    bind("r_saldo_anterior", dinero(r.saldo_anterior));
+    bind("r_abonos", dinero(r.abonos)); bind("r_abonos_n", "(" + r.abonos_n + ")");
+    bind("r_cargos", dinero(r.cargos)); bind("r_cargos_n", "(" + r.cargos_n + ")");
+    bind("r_saldo_final", dinero(r.saldo_final));
+    bind("r_movs", String(movs.length));
+    bind("r_rrhh", dinero(r.rrhh)); bind("r_rrhh_n", "(" + r.rrhh_n + ")");
+    bind("r_saldo_billetera", datos && datos.cuenta ? dinero(datos.cuenta.saldo_billetera) : "—");
+    var ur = datos && datos.cuenta && datos.cuenta.ultimo_retiro;
+    bind("r_ultimo_retiro", ur && ur.fecha ? fechaCorta(ur.fecha) + " " + hora(ur.fecha) + " · #" + (ur.consecutivo || "") : "—");
+    bind("fuente", datos ? "ClickHouse · " + (datos.generado || "").replace("T", " ") : "—");
+
+    var rrhh = movs.filter(function (m) { return m.rrhh; });
+    $("#tb-rrhh").innerHTML = rrhh.map(function (m) {
+      return '<tr><td class="fecha">' + fechaCorta(m.fecha) + " " + hora(m.fecha) + '</td><td class="desc">' + esc(m.descripcion) + (m.detalle ? "<small>" + esc(m.detalle) + "</small>" : "") + '</td><td class="ref">' + esc(m.referencia || m.id.slice(-8)) + '</td><td class="num ' + signo(m.valor) + '">' + dinero(m.valor) + "</td></tr>";
+    }).join("") || '<tr><td colspan="4" class="hint">Sin pagos de RRHH en el período.</td></tr>';
+    bind("rrhh_total_n", rrhh.length + " pago" + (rrhh.length === 1 ? "" : "s"));
+    bind("rrhh_total", dinero(r.rrhh));
+
+    var saldo = r.saldo_anterior;
+    $("#tb-movs").innerHTML = movs.map(function (m) {
+      var cuenta = vale(m); if (cuenta) saldo += m.valor;
+      var saldoTxt = (m.saldo_despues !== null && m.saldo_despues !== undefined) ? dinero(m.saldo_despues) : (cuenta ? dinero(saldo) : "");
+      return '<tr class="' + (m.estado === -1 ? "rechazado" : "") + '"><td class="fecha">' + fechaCorta(m.fecha) + " " + hora(m.fecha) + '</td><td class="desc">' + esc(m.descripcion) + (m.detalle ? "<small>" + esc(m.detalle) + "</small>" : "") + (m.moneda !== "COP" ? "<small>Moneda: " + esc(m.moneda) + "</small>" : "") + '</td><td class="ref">' + esc(m.referencia || m.id.slice(-8)) + '</td><td class="num ' + signo(m.valor) + '">' + (m.valor === null ? "—" : dinero(m.valor)) + '</td><td class="num">' + saldoTxt + "</td></tr>";
+    }).join("");
+    var sm = $("#sin-movs"); sm.hidden = movs.length > 0;
+    if (!sm.hidden) sm.textContent = datos ? "No hay movimientos en el período seleccionado." : "Todavía no hay datos cargados.";
+  }
+
+  // ─── datos ───
+  function aplicarDatos(d) {
+    datos = d;
+    estado.passenger = d.passenger_id || estado.passenger; estado.wallet = d.wallet_id || estado.wallet;
+    var set = function (k, v) { if (!tocado[k] && v) estado[k] = v; };
+    set("nombre", d.titular && d.titular.nombre); set("documento", d.titular && d.titular.documento);
+    set("numero", d.cuenta && d.cuenta.numero); set("banco", d.cuenta && d.cuenta.banco); set("tipo", d.cuenta && d.cuenta.tipo);
+    volcarAlEditor(); guardar(); render();
+  }
+  function paramsCuenta() {
+    var p = new URLSearchParams();
+    if (estado.passenger) p.set("passenger", estado.passenger.trim());
+    if (estado.wallet) p.set("wallet", estado.wallet.trim());
+    if (estado.desde) p.set("desde", estado.desde);
+    if (estado.hasta) p.set("hasta", estado.hasta);
+    return p;
+  }
+  function edicionActual() {
+    var e = {}; CAMPOS.forEach(function (k) { if (NO_TOCADO.indexOf(k) < 0 || k === "desde" || k === "hasta") e[k] = estado[k]; }); return e;
+  }
+  async function cargar() {
+    var est = $("#estado-carga"), b = $("#btn-buscar");
+    if (!estado.passenger && !estado.wallet) { est.className = "hint error"; est.textContent = "Primero buscá y elegí una cuenta."; return; }
+    if (b) b.disabled = true; est.className = "hint"; est.textContent = "Consultando ClickHouse…";
+    try {
+      var t0 = Date.now();
+      var d = await api("/api/extractos_picash/extracto?" + paramsCuenta().toString());
+      if (!d.ok) throw new Error(d.error || "HTTP " + d.http);
+      // Si se restauró una edición previa de esta billetera, se respeta.
+      var clave = d.wallet_id; if (restaurar(clave)) { estado.generacion = hoy(); }
+      aplicarDatos(d);
+      est.className = "hint ok"; est.textContent = d.movimientos.length + " movimientos · " + ((Date.now() - t0) / 1000).toFixed(1) + " s";
+    } catch (e) { est.className = "hint error"; est.textContent = e.message; }
+    finally { if (b) b.disabled = false; }
+  }
+
+  // ─── búsqueda (v3.3.166) ───
+  function pintarCandidatos(lista) {
+    var box = $("#candidatos");
+    if (!lista.length) { box.hidden = true; box.innerHTML = ""; return; }
+    box.hidden = false;
+    box.innerHTML = lista.map(function (c, i) {
+      return '<div class="candidato" data-i="' + i + '"><b>' + esc(c.nombre || "(sin nombre)") + '</b>' +
+        '<small>Doc ' + esc(c.documento || "—") + " · Cel " + esc(c.telefono || "—") + " · " + esc(c.email || "—") + "</small>" +
+        '<small>Picash ' + esc(c.wallet_id || "sin billetera") + " · saldo " + dinero(c.saldo) + "</small></div>";
+    }).join("");
+    Array.prototype.forEach.call(box.querySelectorAll(".candidato"), function (el) {
+      el.addEventListener("click", function () { elegirCandidato(lista[Number(el.getAttribute("data-i"))]); });
+    });
+  }
+  function elegirCandidato(c) {
+    if (!c.wallet_id) { $("#estado-carga").className = "hint error"; $("#estado-carga").textContent = "Ese usuario no tiene billetera Picash."; return; }
+    estado.passenger = c.passenger_id; estado.wallet = c.wallet_id;
+    $("#candidatos").hidden = true;
+    cargar();
+  }
+  async function buscar() {
+    var est = $("#estado-carga"), b = $("#btn-buscar");
+    var tipo = estado.tipo_busqueda || "id_usuario", valor = (estado.valor_busqueda || "").trim();
+    if (!valor) { est.className = "hint error"; est.textContent = "Ingresá un valor para buscar."; return; }
+    b.disabled = true; est.className = "hint"; est.textContent = "Buscando…"; pintarCandidatos([]);
+    try {
+      var d = await api("/api/extractos_picash/buscar?" + new URLSearchParams({ tipo: tipo, valor: valor }).toString());
+      if (!d.ok) throw new Error(d.error || "HTTP " + d.http);
+      var lista = d.candidatos || [];
+      if (!lista.length) { est.className = "hint error"; est.textContent = "No se encontró ninguna cuenta con ese " + $("#f-tipo").selectedOptions[0].textContent.toLowerCase() + "."; return; }
+      if (lista.length === 1) { est.textContent = "1 cuenta encontrada."; elegirCandidato(lista[0]); return; }
+      est.textContent = lista.length + " cuentas encontradas: elegí una."; pintarCandidatos(lista);
+    } catch (e) { est.className = "hint error"; est.textContent = e.message; }
+    finally { b.disabled = false; }
+  }
+
+  // Descarga autenticada (send_data necesita el X-Token, así que va por fetch → blob).
+  function descargarArchivo(ruta, fallback, etiqueta) {
+    if (!datos) { alert("Primero cargá una cuenta."); return; }
+    var p = paramsCuenta(); p.set("edicion", JSON.stringify(edicionActual()));
+    var est = $("#estado-carga"); est.className = "hint"; est.textContent = "Generando " + etiqueta + "…";
+    fetch(ruta + "?" + p.toString(), { headers: { "X-Token": token() } }).then(async function (r) {
+      if (!r.ok) { var d = await r.json().catch(function () { return {}; }); throw new Error(d.error || "HTTP " + r.status); }
+      var cd = r.headers.get("Content-Disposition") || ""; var m = /filename\*?=(?:UTF-8'')?"?([^";]+)/i.exec(cd);
+      var blob = await r.blob(); var a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+      a.download = m ? decodeURIComponent(m[1]) : fallback; document.body.appendChild(a); a.click(); a.remove();
+      est.className = "hint ok"; est.textContent = etiqueta + " descargado.";
+    }).catch(function (e) { est.className = "hint error"; est.textContent = e.message; });
+  }
+  // ─── email ───
+  function abrirEmail() { if (!datos) { alert("Primero cargá una cuenta."); return; } $("#m-estado").className = "hint"; $("#m-estado").textContent = "Se adjunta el Excel completo (Extracto · Pagos RRHH · Movimientos)."; $("#modal-email").hidden = false; $("#m-para").focus(); }
+  async function enviarEmail() {
+    var est = $("#m-estado"), b = $("#m-enviar");
+    var para = $("#m-para").value.trim(); if (!para) { est.className = "hint error"; est.textContent = "Ingresá al menos un destinatario."; return; }
+    b.disabled = true; est.className = "hint"; est.textContent = "Encolando envío…";
+    try {
+      var body = { passenger: estado.passenger, wallet: estado.wallet, desde: estado.desde, hasta: estado.hasta, edicion: edicionActual(),
+        email: para, cc: $("#m-cc").value, bcc: $("#m-bcc").value, asunto: $("#m-asunto").value, mensaje: $("#m-mensaje").value };
+      var d = await api("/api/extractos_picash/enviar_email", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      if (!d.ok) throw new Error(d.error || "HTTP " + d.http);
+      var job = d.job_id, intentos = 0;
+      while (intentos++ < 90) {
+        await new Promise(function (r) { setTimeout(r, 2000); });
+        var s = await api("/api/extractos_picash/enviar_email_status/" + job);
+        est.textContent = "Enviando… " + (s.step_label || s.status || "");
+        if (s.status === "done" || s.status === "sent" || s.status === "ok") { est.className = "hint ok"; est.textContent = "Enviado a " + d.destinatarios.join(", ") + "."; setTimeout(function () { $("#modal-email").hidden = true; }, 1800); return; }
+        if (s.status === "error" || s.ok === false) throw new Error(s.error || "falló el envío");
+      }
+      throw new Error("El envío está tardando más de lo normal; revisá el correo en unos minutos.");
+    } catch (e) { est.className = "hint error"; est.textContent = e.message; }
+    finally { b.disabled = false; }
+  }
+
+  // ─── editor ───
+  function volcarAlEditor() { CAMPOS.forEach(function (k) { var el = $(inputId(k)); if (el) el.value = estado[k] == null ? "" : estado[k]; }); }
+  function togglePanel(abierto) { $("#editor").hidden = !abierto; $("#btn-abrir").hidden = abierto; document.body.classList.toggle("editor-oculto", !abierto); }
+  function conectar() {
+    CAMPOS.forEach(function (k) {
+      var el = $(inputId(k)); if (!el) return;
+      el.addEventListener("input", function () {
+        estado[k] = el.value;
+        if (NO_TOCADO.indexOf(k) < 0) tocado[k] = true;
+        guardar(); render();
+      });
+    });
+    $("#f-valor").addEventListener("keydown", function (e) { if (e.key === "Enter") buscar(); });
+    $("#btn-buscar").addEventListener("click", buscar);
+    $("#f-desde").addEventListener("change", function () { if (datos) cargar(); });
+    $("#f-hasta").addEventListener("change", function () { if (datos) cargar(); });
+    $("#btn-imprimir").addEventListener("click", function () { window.print(); });
+    $("#btn-pdf").addEventListener("click", function () { descargarArchivo("/api/extractos_picash/pdf", "Extracto_Picash.pdf", "PDF"); });
+    $("#btn-excel").addEventListener("click", function () { descargarArchivo("/api/extractos_picash/excel", "Extracto_Picash.xlsx", "Excel"); });
+    $("#btn-email").addEventListener("click", abrirEmail);
+    $("#m-cancelar").addEventListener("click", function () { $("#modal-email").hidden = true; });
+    $("#m-enviar").addEventListener("click", enviarEmail);
+    $("#btn-reset").addEventListener("click", function () {
+      if (!confirm("¿Restablecer todos los campos editados a los valores por defecto?")) return;
+      var p = estado.passenger, w = estado.wallet;
+      estado = Object.assign({}, DEFAULTS, { passenger: p, wallet: w, generacion: hoy(), hasta: hoy() }); tocado = {};
+      if (datos) aplicarDatos(datos); else { volcarAlEditor(); guardar(); render(); }
+    });
+    $("#btn-cerrar").addEventListener("click", function () { togglePanel(false); });
+    $("#btn-abrir").addEventListener("click", function () { togglePanel(true); });
+  }
+
+  function init() {
+    if (!token()) { sinSesion("No hay sesión del portal en este navegador."); }
+    var q = new URLSearchParams(location.search);
+    var clave = q.get("wallet") || q.get("passenger");
+    if (clave) restaurar(clave);
+    if (q.get("wallet")) estado.wallet = q.get("wallet");
+    if (q.get("passenger")) estado.passenger = q.get("passenger");
+    if (q.get("desde")) estado.desde = q.get("desde");
+    if (q.get("hasta")) estado.hasta = q.get("hasta");
+    estado.generacion = hoy(); if (!estado.hasta) estado.hasta = hoy();
+    volcarAlEditor(); conectar(); render();
+    if (window.innerWidth <= 900) togglePanel(false);
+    if (estado.passenger || estado.wallet) cargar();
+    else if (estado.valor_busqueda) buscar();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();
+</script>
+</body>
+</html>

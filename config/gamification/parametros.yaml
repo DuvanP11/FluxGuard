@@ -1,0 +1,261 @@
+# ============================================================================
+# PARÁMETROS DE MEDICIÓN — Score Operacional de Pilotos
+# Todo lo numérico de la metodología vive acá. Los PESOS van en pesos.yaml.
+# Los valores son PRELIMINARES: se calibran con la población real (ver docs).
+# ============================================================================
+
+general:
+  score_max: 5.0
+  decimales: 1
+  # Mínimo de servicios aplicables (finalizados + atribuibles) en la ventana
+  # para que el score sea DEFINITIVO. Debajo se publica como PROVISIONAL.
+  n_min_definitivo: { B2B: 20, RENT: 20, B2C: 20 }
+  # Ninguna variable puede concentrar más de esta fracción del peso de SU bloque
+  # (se valida al cargar pesos.yaml, evita resultados desproporcionados). El bloque
+  # positivo tiene pocas variables (2–3), por eso su límite es más alto (0.70 desde el
+  # 2026-09-16: los pesos definitivos de B2B ponen experiencia en 10 de 15 = 67 %).
+  max_participacion_peso: { base: 0.70, comportamiento: 0.35 }
+  # Techo de la BASE ganada (experiencia + antigüedad). Un veterano activo con
+  # comportamiento igual a la referencia queda en base_confianza_max; lo que hace
+  # mejor que la referencia lo sube hasta 5 y lo que hace peor (o antecedentes) lo
+  # baja hasta 0.
+  base_confianza_max: 3.5
+  # Piloto NUEVO: activado hace menos de estos días. Sin servicios arranca en 0.0
+  # (un veterano sin servicios en la ventana, en cambio, queda SIN_SCORE: inactivo).
+  dias_nuevo: 30
+  # Intensidad de las PÉRDIDAS: SCORE = A + (5−base)·B⁺ − alpha·base·B⁻.
+  # alpha = 1.0 → todo al peor deja el score en 0; 0.5 → como mucho pierde la mitad de la base.
+  alpha_antecedentes: 1.0
+  # Ventana (días) por defecto de las TASAS operativas y de la experiencia. Cada
+  # variable puede fijar la suya con `ventana_dias` (manejo de tiempos, 2026-09-15):
+  # lo que queda fuera de la ventana de esa variable no la afecta.
+  ventana_tasas_dias: 90
+  # Eventos más viejos que esto no se cuentan (su carga ya es ~0 de todos modos).
+  ventana_eventos_dias: 730
+
+# Bandas del score (propuesta: el 5.0 exacto es casi inalcanzable con un
+# promedio ponderado, por eso "excelente" arranca en 4.5). Cerradas por abajo.
+bandas:
+  - { desde: 4.5, nombre: EXCELENTE }
+  - { desde: 3.5, nombre: BUENO }
+  - { desde: 2.5, nombre: ACEPTABLE }
+  - { desde: 1.5, nombre: DEFICIENTE }
+  - { desde: 0.5, nombre: CRITICO }
+  - { desde: 0.0, nombre: EXTREMADAMENTE_CRITICO }
+
+# ---------------------------------------------------------------------------
+# VARIABLES DE EVENTO (negativas). carga = Σ severidad · 0.5^(edad_dias/semivida)
+# sub_score = 5 · (1 − min(1, carga / tope))
+#   semivida_dias : a esa edad un evento pesa la mitad.
+#   tope          : carga a la que el sub-score llega a 0 (ej. 2 = "dos eventos
+#                   de hoy" o "cuatro de hace una semivida").
+#   severidad     : multiplicador por evento (1.0 = evento estándar).
+#   activo_restringe: si hay un evento ACTIVO (vigente), el piloto queda en
+#                   estado RESTRINGIDO independientemente del score.
+# ---------------------------------------------------------------------------
+eventos:
+  suspension_piloto:  { semivida_dias: 180, tope: 2.0, severidad: 1.0, activo_restringe: true }
+  suspension_pasajero: { semivida_dias: 180, tope: 3.0, severidad: 1.0, activo_restringe: false }
+  invitacion_pibox:   { semivida_dias: 90,  tope: 4.0, severidad: 1.0, activo_restringe: false }
+  invitacion_rent:    { semivida_dias: 90,  tope: 4.0, severidad: 1.0, activo_restringe: false }
+  expulsion:          { semivida_dias: 365, tope: 1.0, severidad: 1.0, activo_restringe: true }
+  baneo_imei:         { semivida_dias: 365, tope: 1.0, severidad: 1.0, activo_restringe: true }
+  # Acoso / hostigamiento (módulo Conducta Inapropiada del portal). Sólo entran los
+  # casos que el analista marcó "Con Novedad" (grosería/acoso CONFIRMADO), uno por
+  # día de caso, desde que se activó la revisión. Moderado a propósito: tope 5 =
+  # hacen falta cinco casos confirmados recientes para que esta variable llegue a 0;
+  # un caso de hoy descuenta ~1/5 de su peso. severidad_por_subtipo permite pesar
+  # distinto el lenguaje abusivo y el acoso sexual (hoy igual, a definir con Riesgo).
+  # Activación EXPRESS (menos validación al entrar): descuenta completo el día de
+  # la activación y se apaga con la semivida — el piloto "demuestra" con el tiempo.
+  activacion_express: { semivida_dias: 120, tope: 1.0, severidad: 1.0, activo_restringe: false }
+  conducta_inapropiada:
+    # Manejo de tiempos: cuentan TODOS los casos confirmados desde que se activó la
+    # revisión (2026-07-01), sin decaimiento (semivida_dias: null). Cuando el módulo
+    # lleve más tiempo, cambiar a una ventana móvil o poner semivida.
+    desde: 2026-07-01
+    semivida_dias: null
+    tope: 5.0
+    severidad: 1.0
+    severidad_por_subtipo: { ABUSIVE_LANGUAGE: 1.0, PROSTITUTION_FRAUD: 1.0 }
+    activo_restringe: false
+
+# ---------------------------------------------------------------------------
+# VARIABLES DE TASA. tasa_ajustada = (x + m·p0) / (n + m)   (suavizado bayesiano)
+# sub_score = rampa(tasa_ajustada, x_score0, x_score5): lineal entre los dos
+# puntos, recortada a [0,5]. Si x_score0 > x_score5 la variable es "menos es mejor".
+# v0.4: cancelación, sin novedades, recaudo, alto valor y reservas son MIXTAS: el
+# sub-score de la REFERENCIA p0 es el neutro (balance 0); por encima suma, por
+# debajo resta. x_score5 = lo mejor (+1), x_score0 = lo peor (−1).
+#   p0 : tasa de referencia poblacional (CALIBRAR con datos reales).
+#   m  : pseudo-observaciones (fuerza del prior). Con n = m el dato del piloto
+#        pesa lo mismo que la referencia.
+# ---------------------------------------------------------------------------
+# Los parámetros de tasa aceptan un escalar o un valor por tipo {B2B:, RENT:, B2C:}.
+tasas:
+  cancelacion_piloto:
+    # Manejo de tiempos: sólo cancelaciones (y servicios) de los últimos 6 meses.
+    # La extracción trae los conteos de esta ventana en las columnas vc_* de pilotos.csv.
+    ventana_dias: 180
+    # CALIBRADO 2026-09-15 con 90 días reales (pilotos con ≥20 servicios):
+    #   tasa cancel propia   p20 / p50 / p90   B2B 0.06/0.35/0.86 · RENT 0.19/0.34/0.74 · B2C 0.26/0.42/0.77
+    # p0 = mediana; x_score5 = p20 (mejor quinto → 5); x_score0 = p90 (peor décimo → 0).
+    # ⚠️ Una mediana del 35 % sugiere que status_cd=100 incluye rechazos de asignación,
+    # no sólo abandonos: confirmar con Operaciones antes de dar por buena la escala.
+    p0:       { B2B: 0.35, RENT: 0.34, B2C: 0.42 }
+    m: 10
+    x_score0: { B2B: 0.86, RENT: 0.74, B2C: 0.77 }
+    x_score5: { B2B: 0.06, RENT: 0.19, B2C: 0.26 }
+  sin_novedades:
+    # Manejo de tiempos: último año (columnas vn_* de pilotos.csv).
+    ventana_dias: 365
+    p0: 0.90
+    m: 10
+    x_score0: 0.60
+    x_score5: 0.97
+  recaudo_24h:
+    # "24 hrs a excepción de un FDS": de cada recaudo contra entrega que el piloto
+    # NO abonó en el momento, ¿lo pagó dentro de limite_horas HÁBILES? (sábado y
+    # domingo no corren). Un recaudo vencido y sin pagar cuenta como NO a tiempo
+    # y además genera la alerta "recaudo_pendiente". Uno pendiente pero todavía
+    # dentro del plazo no cuenta (aún puede pagar).
+    limite_horas: 24
+    excluir_fin_de_semana: true
+    pendiente_alerta: true
+    p0: 0.85
+    m: 5
+    x_score0: 0.40      # ≤40 % pagados a tiempo → lo peor (−1)
+    x_score5: 0.97      # ≥97 % → lo mejor (+1); p0 = 0.85 es el neutro
+  recaudo_entregado:
+    # 2026-09-16. TODO recaudo contra entrega que el piloto tuvo que entregar (90 d,
+    # ventana de sql/03_recaudos.sql), incluidos los que abonó en el momento.
+    #   bien     = la billetera Picash volvió a ≥ 0 dentro de plazo_horas_habiles
+    #   novedad  = volvió a ≥ 0, pero después del plazo
+    #   no_pago  = sigue en rojo y el plazo ya venció (cuenta como peso_no_pago novedades)
+    #   en_plazo = sigue en rojo pero dentro del plazo → no cuenta todavía
+    # tasa = bien / (bien + novedad + peso_no_pago·no_pago). Mixta: por encima de p0
+    # suma, por debajo resta. Se solapa con recaudo_24h (que sólo mira los que no se
+    # abonaron en el momento): si Operaciones prefiere una sola, bajar el peso de la otra.
+    ventana_dias: 90
+    plazo_horas_habiles: 24
+    excluir_fin_de_semana: true
+    peso_no_pago: 2
+    p0: 0.90        # CALIBRAR: fracción de recaudos entregados bien en la población
+    m: 5
+    x_score0: 0.50  # ≤50 % entregados bien → lo peor (−1)
+    x_score5: 0.95  # ≥95 % → lo mejor (+1); p0 = 0.90 es el neutro
+  calificacion_pasajero:
+    # 2026-09-16. Promedio de bookings.rate_to_driver (1–5) que los pasajeros le
+    # dieron al piloto en servicios FINALIZADOS (status 4/107/108). Fuera: '' (no
+    # calificó), '0' (saltó la calificación) y los cincos de servicios cancelados.
+    # promedio_ajustado = (Σ notas + m·p0) / (n + m); sub = rampa(promedio_ajustado).
+    # Mixta: por encima de p0 suma, por debajo resta.
+    # Manejo de tiempos: últimos 180 días (columnas n_calificados / suma_calificaciones).
+    # CALIBRADO 2026-09-16 con sql/calibracion_calificacion.sql (180 d, pilotos con ≥20 notas):
+    #   promedio por piloto   p10 / p50 / p80   B2C 4.778/4.917/4.964 · RENT 4.606/4.825/4.911
+    #   B2B (242 pilotos): p10 = 4.981 y del p20 al p90 todo en 5.000 → la nota es prácticamente
+    #   constante (parece automática del cliente empresa) y NO discrimina: la variable no aplica
+    #   en B2B (ver aplicabilidad). Si algún día el cliente califica de verdad, volver a calibrar.
+    # p0 = mediana; x_score5 = p80 (mejor quinto → +1); x_score0 = p10 (peor décimo → −1).
+    ventana_dias: 180
+    p0:       { RENT: 4.825, B2C: 4.917 }
+    m: 10
+    x_score0: { RENT: 4.606, B2C: 4.778 }
+    x_score5: { RENT: 4.911, B2C: 4.964 }
+  cumplimiento_reservas:
+    # Manejo de tiempos: últimos 3 meses (es la ventana con la que se extraen las reservas).
+    ventana_dias: 90
+    p0: 0.90
+    m: 5
+    x_score0: 0.60
+    x_score5: 0.97
+  alto_valor:
+    # Un servicio es "alto valor" si valor_declarado ≥ umbral (por tipo).
+    umbral_valor: { B2B: 500000, B2C: 300000 }
+    p0: 0.90          # cumplimiento de referencia en servicios de alto valor (neutro)
+    m: 5
+    x_score0: 0.60
+    x_score5: 0.97
+    # Exposición = media geométrica de min(1, n_av/n_ref) y min(1, prop_av/prop_ref).
+    # El sub-score se mueve desde el neutro (rampa(p0)) hacia rampa(cumplimiento)
+    # en proporción a la exposición: pocos servicios caros ≈ sin efecto.
+    n_ref: 10
+    prop_ref: 0.20
+
+# ---------------------------------------------------------------------------
+# VOLUMEN / EXPERIENCIA (positiva, saturante): sub = 5·min(1, ln(1+n)/ln(1+n_ref))
+# ---------------------------------------------------------------------------
+volumen:
+  # n_ref = p95 de finalizados en 90 días (calibrado 2026-09-15): a partir de ahí ya no suma.
+  finalizados: { n_ref: { B2B: 125, RENT: 170, B2C: 150 } }
+  # Antigüedad como piloto (desde enrollment_approval_at): sube linealmente hasta
+  # dias_ref y ahí satura. Un recién activado vale 0 acá.
+  antiguedad:  { dias_ref: 90 }
+
+# ---------------------------------------------------------------------------
+# DOCUMENTOS / HABILITACIÓN (RUNT, Policía, SOAT, tecnomecánica). NO dan puntos:
+# cada condición produce `restringe` (estado RESTRINGIDO), `alerta` (se lista) o
+# `ignorar`. `por_vencer_dias` avisa antes del vencimiento.
+# ---------------------------------------------------------------------------
+documentos:
+  por_vencer_dias: 30
+  licencia_vencida:        restringe
+  licencia_no_activa:      restringe   # RUNT dice estado ≠ ACTIVA
+  licencia_no_encontrada:  alerta      # runt_mssg "No se encontró…"
+  runt_no_conductor:       alerta      # user_info.driver_state = false
+  policia_pendientes:      restringe   # "TIENE asuntos pendientes"
+  policia_recheck_nuevo:   alerta      # el último recheck encontró antecedentes nuevos
+  soat_vencido:            restringe
+  tecno_vencida:           alerta
+  aplica_a: [B2B, RENT, B2C]
+
+# ---------------------------------------------------------------------------
+# CUPO DE CONFIANZA EN PLATA (análisis predictivo de monto). Cuánto valor declarado
+# o recaudo contra entrega se le puede confiar al piloto según su score. Es una
+# LECTURA del score, no entra al cálculo. Montos en COP.
+#   tramos: se elige el de mayor score_min que el piloto alcance.
+#   maximo_requiere: condiciones extra para el tramo top (> 1 M).
+#   compuertas: situaciones que anulan o limitan el cupo aunque el score sea alto.
+# ---------------------------------------------------------------------------
+cupo_monto:
+  moneda: COP
+  aplica_a: [B2B, B2C]     # transporte de personas (RENT) no lleva valor declarado ni recaudo
+  tramos:
+    - { nombre: SIN_CUPO,  score_min: 0.0, monto_min: 0,       monto_max: 0,       texto: "sin cupo" }
+    - { nombre: MINIMO,    score_min: 1.5, monto_min: 20000,   monto_max: 60000,   texto: "20.000 – 60.000" }
+    - { nombre: MEDIO,     score_min: 2.5, monto_min: 61000,   monto_max: 100000,  texto: "61.000 – 100.000" }
+    - { nombre: ALTO,      score_min: 3.5, monto_min: 101000,  monto_max: 300000,  texto: "101.000 – 300.000" }
+    - { nombre: MUY_ALTO,  score_min: 4.5, monto_min: 301000,  monto_max: 1000000, texto: "301.000 – 1.000.000" }
+    - { nombre: MAXIMO,    score_min: 4.5, monto_min: 1000001, monto_max: null,    texto: "más de 1.000.000" }
+  maximo_requiere:
+    vigencia_definitiva: true
+    sin_penalizacion_en: [alto_valor, recaudo_24h, recaudo_entregado, conducta_inapropiada]   # descuento 0 en estas
+    min_servicios_alto_valor_ok: 10       # evidencia: ya manejó alto valor sin novedad (si aplica al tipo)
+  compuertas:
+    restringido_o_bloqueado: SIN_CUPO     # estado ≠ OK → sin cupo
+    recaudo_vencido_sin_pagar: SIN_CUPO   # debe plata → nada de contra entrega
+    provisional_tope: MINIMO              # score provisional (pocos servicios) → como mucho el mínimo
+    nuevo_tope: SIN_CUPO                  # piloto nuevo (< dias_nuevo) → sin cupo
+    novedades_alto_valor_baja_un_tramo: true   # si alto_valor descuenta, un tramo menos
+
+# Aplicabilidad de cada variable por tipo (matriz del requerimiento).
+aplicabilidad:
+  suspension_piloto:     [B2B, RENT, B2C]
+  suspension_pasajero:   [B2B, RENT, B2C]
+  invitacion_pibox:      [B2B, RENT, B2C]
+  invitacion_rent:       [B2B, RENT, B2C]
+  expulsion:             [B2B, RENT, B2C]
+  baneo_imei:            [RENT]
+  conducta_inapropiada:  [B2B, RENT, B2C]
+  recaudo_24h:           [B2B]
+  recaudo_entregado:     [B2B, B2C]
+  calificacion_pasajero: [RENT, B2C]      # en B2B la nota es ~siempre 5,0: no discrimina
+  cancelacion_piloto:    [B2B, RENT, B2C]
+  finalizados:           [B2B, RENT, B2C]
+  antiguedad:            [B2B, RENT, B2C]
+  # 2026-10-20: activación express eliminada de la Gamification 2.0 (pedido de negocio). Sin tipos = no
+  # aplica en ninguno; su peso se reparte solo, en proporción, entre mixtas y negativas (den_all).
+  activacion_express:    []
+  alto_valor:            [B2B, B2C]
+  sin_novedades:         [B2B, B2C]
+  cumplimiento_reservas: [B2B]

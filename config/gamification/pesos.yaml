@@ -1,0 +1,63 @@
+# ============================================================================
+# PESOS POR TIPO DE SERVICIO — DEFINITIVOS (fijados por el usuario en el afinador,
+# 2026-09-16). Independientes de la metodología: cambiar acá NO cambia cómo se mide
+# nada. Se renormalizan sobre las variables que apliquen y tengan dato, así que la
+# suma no tiene que ser 100: lo que manda es la proporción dentro de cada bloque.
+# Bloques: BASE (finalizados, antiguedad) sólo suma hasta 3,5; MIXTAS (sin novedades,
+# recaudo 24 h, recaudo entregado, alto valor, reservas, calificación de pasajeros)
+# suman hasta +1,5 si están mejor que la referencia y restan si peor; NEGATIVAS
+# (antecedentes, cancelación propia) sólo restan. Lo que resta
+# (mixtas malas + negativas) llega hasta −3,5 con α = 1.
+# 2026-10-20: activación express ELIMINADA (pedido de negocio; aplicabilidad vacía en
+# parametros.yaml). Su peso se repartió solo, en proporción, entre mixtas y negativas.
+# Regla: ninguna variable > max_participacion_peso de su bloque (parametros.yaml).
+# Lectura por tipo (proporción dentro del bloque; negativas = parte de lo que resta):
+#   B2B  base: experiencia 67 % · antigüedad 33 %   ·  mixtas: alto valor 40 %, recaudo
+#        entregado 21 %, reservas 21 %, recaudo 24 h 10 %, sin novedades 8 %  ·  negativas:
+#        expulsiones 15 %, invitaciones Pibox 12 %, cancelaciones 12 %, invitaciones Rent 10 %
+#   B2C  base 56/44 · mixtas: alto valor 42 %, recaudo entregado 23 %, sin novedades 23 %,
+#        calificación 12 % · negativas: expulsiones 20 %, cancelaciones 13 %, conducta 11 %
+#   RENT base 60/40 · única mixta: calificación de pasajeros · negativas: expulsiones 20 %,
+#        invitaciones Rent 16 %, conducta 14 %, cancelaciones 13 %
+# ============================================================================
+B2B:
+  finalizados:           10
+  antiguedad:            5
+  recaudo_24h:           5
+  recaudo_entregado:     10
+  alto_valor:            19
+  sin_novedades:         4
+  cumplimiento_reservas: 10
+  suspension_piloto:     5
+  suspension_pasajero:   5
+  invitacion_pibox:      16
+  invitacion_rent:       13
+  expulsion:             20
+  conducta_inapropiada:  8
+  cancelacion_piloto:    16
+B2C:
+  finalizados:           15
+  antiguedad:            12
+  recaudo_entregado:     10
+  calificacion_pasajero: 5
+  alto_valor:            18
+  sin_novedades:         10
+  suspension_piloto:     5
+  suspension_pasajero:   5
+  invitacion_pibox:      14
+  invitacion_rent:       12
+  expulsion:             28
+  conducta_inapropiada:  16
+  cancelacion_piloto:    18
+RENT:
+  finalizados:           15
+  antiguedad:            10
+  calificacion_pasajero: 5
+  suspension_piloto:     5
+  suspension_pasajero:   5
+  invitacion_pibox:      11
+  invitacion_rent:       16
+  expulsion:             20
+  baneo_imei:            9
+  conducta_inapropiada:  14
+  cancelacion_piloto:    13
