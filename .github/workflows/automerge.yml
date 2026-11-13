@@ -12,7 +12,7 @@ jobs:
     runs-on: self-hosted
     steps:
       - name: Auto-merge if labeled
-        uses: pascalgn/automerge-action@v0.15.3
+        uses: pascalgn/automerge-action@v0.16.4
         # ⚠️ Esta acción se configura por VARIABLES DE ENTORNO, no por `with:`.
         # Con `with: github_token:` el token no le llega y el job muere en el
         # primer paso con "ERROR environment variable GITHUB_TOKEN not set!"
