@@ -223,7 +223,7 @@ details.data-table summary { cursor: pointer; color: var(--text-2); font-size: 1
 .grad-text { background: var(--grad-f); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .login-card .field { margin-bottom: 14px; }
 .login-card .input { height: 42px; }
-.login-card .btn { width: 100%; justify-content: center; height: 44px; font-size: 14px; }
+.login-card .btn-primary { width: 100%; justify-content: center; height: 44px; font-size: 14px; }
 
 @media (max-width: 1100px) { .g-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .g-21 { grid-template-columns: 1fr; } }
 @media (max-width: 860px) {

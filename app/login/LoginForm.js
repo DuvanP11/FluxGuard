@@ -34,7 +34,7 @@ export default function LoginForm({ next }) {
         <label htmlFor="password">Contraseña</label>
         <div style={{ position: "relative" }}>
           <input id="password" name="password" className="input" type={show ? "text" : "password"} autoComplete="current-password" required maxLength={200} style={{ width: "100%", paddingRight: 70 }} />
-          <button type="button" onClick={() => setShow((v) => !v)} className="btn btn-sm" style={{ position: "absolute", right: 6, top: 6, height: 30 }}>{show ? "Ocultar" : "Ver"}</button>
+          <button type="button" onClick={() => setShow((v) => !v)} className="btn btn-sm" aria-label={show ? "Ocultar contraseña" : "Ver contraseña"} style={{ position: "absolute", right: 6, top: 6, height: 30, width: "auto" }}>{show ? "Ocultar" : "Ver"}</button>
         </div>
       </div>
       <button className="btn btn-primary" type="submit" disabled={busy}>{busy ? "Ingresando…" : "Ingresar"}</button>
