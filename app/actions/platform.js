@@ -1,9 +1,10 @@
 "use server";
 // Plataforma (Fluxa): alta de empresas cliente, su primer administrador, activar/desactivar y demo.
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { randomBytes } from "node:crypto";
-import { requireAction, hashPassword } from "@/lib/auth";
+import { requireAction, hashPassword, currentUser } from "@/lib/auth";
 import { one, run } from "@/lib/db";
 import { createTenant, tenantById } from "@/lib/tenants";
 import { seedDemo } from "@/lib/demo";
@@ -74,3 +75,22 @@ export const globalUnblockIpAction = wrap(async (ip) => {
   revalidatePath("/plataforma");
   return { ok: true };
 });
+
+/** Plataforma entra al portal de una empresa (para revisarla o mostrar la demo) y luego vuelve. */
+export async function enterTenantAction(id) {
+  const u = await currentUser();
+  if (!u || u.realRole !== "plataforma") return { error: "Solo Plataforma puede entrar a una empresa." };
+  const t = await tenantById(Number(id));
+  if (!t) return { error: "Empresa no encontrada." };
+  await run("UPDATE sessions SET view_tenant_id = ? WHERE id_hash = ?", t.id, u.sessionHash);
+  await logEvent({ tenantId: t.id, userId: u.id, username: u.username, kind: "plataforma_entra", detail: t.name, ip: clientIp(await headers()) });
+  redirect("/");
+}
+
+export async function exitTenantAction() {
+  const u = await currentUser();
+  if (!u || u.realRole !== "plataforma") redirect("/");
+  await run("UPDATE sessions SET view_tenant_id = NULL WHERE id_hash = ?", u.sessionHash);
+  if (u.viewing) await logEvent({ tenantId: u.tid, userId: u.id, username: u.username, kind: "plataforma_sale", detail: u.tenant?.name, ip: clientIp(await headers()) });
+  redirect("/plataforma");
+}

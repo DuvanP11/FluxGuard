@@ -5,7 +5,7 @@ import { recentEvents } from "@/lib/security";
 import { num, fmtDateTime } from "@/lib/format";
 import { PageHead, Kpi } from "@/components/ui";
 import { ActionForm, ActionButton, Field } from "@/components/Forms";
-import { createTenantAction, setTenantActiveAction, seedTenantDemoAction, globalBlockIpAction, globalUnblockIpAction } from "@/app/actions/platform";
+import { createTenantAction, setTenantActiveAction, seedTenantDemoAction, globalBlockIpAction, globalUnblockIpAction, enterTenantAction } from "@/app/actions/platform";
 
 export const metadata = { title: "Plataforma" };
 
@@ -58,6 +58,7 @@ export default async function Plataforma() {
                 <td className="r">{num(t.usuarios)}</td><td className="r">{num(t.movimientos)}</td><td className="muted">{t.created_at.slice(0, 10)}</td>
                 <td>{t.active ? <span className="badge b-good">Activa</span> : <span className="badge b-mute">Desactivada</span>}</td>
                 <td style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                  <ActionButton action={enterTenantAction} args={[t.id]} label="Entrar" className="btn btn-sm btn-dark" />
                   <ActionButton action={seedTenantDemoAction} args={[t.id]} label="Cargar demo" confirm={`Esto BORRA los datos de "${t.name}" y carga la demo. ¿Continuar?`} done="Demo cargada" />
                   <ActionButton action={setTenantActiveAction} args={[t.id, !t.active]} label={t.active ? "Desactivar" : "Activar"} className={`btn btn-sm${t.active ? " btn-danger" : ""}`}
                     confirm={t.active ? `¿Desactivar "${t.name}"? Sus usuarios no podrán entrar.` : undefined} done="Listo" />

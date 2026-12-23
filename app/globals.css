@@ -81,6 +81,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .user-chip .who small { display: block; color: #b8c0ec; font-size: 11.5px; }
 .top-btn { background: rgb(255 255 255 / .1); border: 1px solid rgb(255 255 255 / .22); color: #fff; padding: 6px 12px; border-radius: 9px; cursor: pointer; font-size: 12.5px; }
 .top-btn:hover { background: rgb(255 255 255 / .18); text-decoration: none; }
+.viewing-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 9px 28px; background: #e6fbf7; color: #0b5a4f; border-bottom: 1px solid #b7efe5; font-size: 13px; }
+.viewing-bar form { margin-left: auto; }
 .content { padding: 26px 28px 48px; max-width: 1360px; width: 100%; margin: 0 auto; }
 
 /* ── Encabezado de página ── */

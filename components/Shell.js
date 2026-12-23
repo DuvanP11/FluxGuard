@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import Icon from "./Icon";
 
-export default function Shell({ nav, user, tenantName, roleName, logoutAction, children }) {
+export default function Shell({ nav, user, tenantName, roleName, logoutAction, viewing, exitAction, children }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [path]);
@@ -51,6 +51,12 @@ export default function Shell({ nav, user, tenantName, roleName, logoutAction, c
             <form action={logoutAction}><button className="top-btn" type="submit" title="Cerrar sesión"><Icon name="out" size={15} /></button></form>
           </div>
         </header>
+        {viewing ? (
+          <div className="viewing-bar" role="status">
+            <span>Estás dentro de <b>{viewing}</b> como Plataforma. Lo que hagas aquí queda registrado con tu usuario.</span>
+            <form action={exitAction}><button className="btn btn-sm" type="submit">Volver a Plataforma</button></form>
+          </div>
+        ) : null}
         <main className="content">{children}</main>
       </div>
     </div>
